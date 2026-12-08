@@ -155,23 +155,64 @@ def extract_file_extensions(attachments):
 
 def parse_email_features(email):
     
-    # Extract HTML links from the original email body
-    anchor_links = extract_anchor_links(email["original_body"])
+    # Step 1: Extract links from HTML body
+    anchor_links = extract_anchor_links(
+        email.get("original_body", "")
+    )
 
-    # Extract root domains from actual link destinations
+    # Step 2: Get separately supplied links
+    provided_links = email.get("links", [])
+
+    # Step 3: Track URLs already processed
+    seen_urls = set()
+
+    unique_links = []
+
+     # Step 4: Add valid HTML links without duplicates
     for link in anchor_links:
+
+        url = link["href"]
+
+    # Ignore non-string or empty URLs
+        if not isinstance(url, str) or not url.strip():
+            continue
+
+        if url not in seen_urls:
+            seen_urls.add(url)
+            unique_links.append(link)
+
+     
+
+         # Step 5: Add valid separately supplied links without duplicates
+    for url in provided_links:
+
+    # Ignore non-string or empty URLs
+        if not isinstance(url, str) or not url.strip():
+            continue
+
+        if url not in seen_urls:
+
+            seen_urls.add(url)
+
+            unique_links.append({
+                "anchor_text": "",
+                "href": url
+        })
+
+    # Step 6: Extract root domains
+    for link in unique_links:
         link["domain"] = extract_domain(link["href"])
 
-    # Extract attachment information
+    # Step 7: Extract attachment information
     attachments = extract_file_extensions(
         email.get("attachments", [])
     )
 
-    # Return all extracted features
+    # Step 8: Return extracted features
     return {
         "sender": email["sender"],
         "subject": email["subject"],
-        "links": anchor_links,
+        "links": unique_links,
         "attachments": attachments
     }
 

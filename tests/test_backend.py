@@ -215,6 +215,99 @@ class TestFeatureParser(unittest.TestCase):
             "example.com"
         )
 
+    def test_parse_email_features_with_separate_links(self):
+    
+        email = {
+            "sender": "support@example.com",
+            "subject": "Verify account",
+            "original_body": "",
+            "links": [
+                "https://fake-login.com",
+                "https://example.com/login"
+            ],
+            "attachments": []
+        }
+
+        result = parse_email_features(email)
+
+        self.assertEqual(len(result["links"]), 2)
+
+        self.assertEqual(
+            result["links"][0]["href"],
+            "https://fake-login.com"
+        )
+
+        self.assertEqual(
+            result["links"][0]["domain"],
+            "fake-login.com"
+        )
+
+        self.assertEqual(
+            result["links"][1]["domain"],
+            "example.com"
+        )
+
+    def test_parse_email_features_with_both_link_sources(self):
+    
+        email = {
+            "sender": "support@example.com",
+            "subject": "Account verification",
+            "original_body": """
+                <a href="https://paypal.com/login">
+                    Click here
+                </a>
+            """,
+            "links": [
+                "https://fake-login.com"
+            ],
+            "attachments": []
+        }
+
+        result = parse_email_features(email)
+
+        self.assertEqual(len(result["links"]), 2)
+
+        self.assertEqual(
+            result["links"][0]["domain"],
+            "paypal.com"
+        )
+
+        self.assertEqual(
+            result["links"][1]["domain"],
+            "fake-login.com"
+        )
+
+    def test_parse_email_features_removes_duplicate_links(self):
+    
+        email = {
+            "sender": "support@example.com",
+            "subject": "Verify account",
+            "original_body": """
+                <a href="https://example.com/login">
+                    Login
+                </a>
+            """,
+            "links": [
+                "https://example.com/login",
+                "https://fake-login.com"
+            ],
+            "attachments": []
+        }
+
+        result = parse_email_features(email)
+
+        self.assertEqual(len(result["links"]), 2)
+
+        self.assertEqual(
+            result["links"][0]["href"],
+            "https://example.com/login"
+        )
+
+        self.assertEqual(
+            result["links"][1]["href"],
+            "https://fake-login.com"
+        )
+        
 # Input Sanitizer tests
 
 class TestInputSanitizer(unittest.TestCase):
