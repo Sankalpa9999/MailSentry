@@ -3,32 +3,55 @@
 `tldextract` python package
 
 
+## **Final Milestone 3 checklist**
+
+**Completed**
+
+[X] Project structure created
+
+[X] Input Sanitizer initial implementation
+
+[X] Feature Parser initial implementation
+
+[X] URL validation improvements
+
+[X] Risk Classifier implementation
+
+[X] Backend Pipeline initial integration
+
+[X] 34 automated tests passing
 
 
-Task 1
-Python Input Sanitizer
+**Independent pending tasks**
 
-- Receive email input.
-- Validate the input.
-- Strip HTML and potentially dangerous scripts safely.
-- Prepare the input for analysis.
+[ ] Improve HTML sanitization
 
+[ ] Improve link extraction
 
-Task 2
+[ ] Extract sender domain
 
-**Feature Parser**
+[ ] Integrate separate links into Feature Parser
 
+[ ] Improve attachment validation
 
-* Extract the sender and email information.
-* Extract the root domain.
-* Compare anchor text with the actual `href`.
-* Identify attachment filename extensions.
+[ ] Standardize pipeline response
+
+[ ] Expand edge-case tests
 
 
-  Task 3
+**Waiting for Raju**
 
-  **8-Rule Heuristic Scorer**
-* Apply Raju's eight detection rules.
-* Calculate a phishing score from 0–100.
-* Identify the risk level.
-* Return plain-language explanation cards.
+[ ] Final detection patterns and lexicons
+
+[ ] Eight-rule specifications and weights
+
+[ ] Zero-trust sandboxing requirements
+
+
+**Waiting for Shobhit**
+
+[ ] 15-email JSON corpus
+
+[ ] Expected scores and risk levels
+
+[ ] Accuracy and confusion matrix
