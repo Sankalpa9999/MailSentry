@@ -337,8 +337,31 @@ class TestFeatureParser(unittest.TestCase):
                 "fake-login.com"
             )
 
+    def test_parse_email_features_ignores_invalid_link_entries(self):
+    
+        email = {
+            "sender": "support@example.com",
+            "subject": "Verify account",
+            "original_body": "",
+            "links": [
+                "https://example.com",
+                "",
+                "   ",
+                None,
+                123,
+                "https://fake-login.com"
+            ],
+            "attachments": []
+        }
 
+        result = parse_email_features(email)
 
+        self.assertEqual(len(result["links"]), 2)
+
+        self.assertEqual(
+            [link["href"] for link in result["links"]],
+            ["https://example.com", "https://fake-login.com"]
+        )
 
 # Input Sanitizer tests
 
