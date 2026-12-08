@@ -1,0 +1,1 @@
+	# Apply the eight phishing detection rules
