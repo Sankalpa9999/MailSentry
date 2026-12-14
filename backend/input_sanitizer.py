@@ -1,27 +1,31 @@
-	# Validate and sanitize email input
- 
- 
-#  Input Sanitizer
- 
-import email
+
+# Validate and sanitize email input
+
+from html.parser import HTMLParser
+import re
 
 
+# Maximum input lengths
+MAX_SENDER_LENGTH = 320
+MAX_SUBJECT_LENGTH = 500
+MAX_BODY_LENGTH = 25000
+MAX_URL_LENGTH = 2048
+MAX_ATTACHMENT_LENGTH = 255
+
+
+# Clean text
 def clean_text(text):
-    cleaned_text = text.strip()
-    return cleaned_text
-
-
+    return text.strip()
 
 
 # Input validation
-
 def validate_email(email):
 
     # Check whether input is a dictionary
     if not isinstance(email, dict):
         return False, "Email input must be a dictionary."
 
-     # Sender is optional
+    # Sender is optional
     if "sender" in email:
 
         if email["sender"] is not None:
@@ -29,11 +33,10 @@ def validate_email(email):
             if not isinstance(email["sender"], str):
                 return False, "sender must be text."
 
-            if len(email["sender"]) > 254:
+            if len(email["sender"]) > MAX_SENDER_LENGTH:
                 return False, "sender exceeds the maximum length."
 
     # Subject and body are optional
-# Subject and body are optional
     optional_fields = ["subject", "body"]
 
     for field in optional_fields:
@@ -43,19 +46,11 @@ def validate_email(email):
             if email[field] is not None and not isinstance(email[field], str):
                 return False, f"{field} must be text."
 
-    # Check maximum lengths
-    limits = {
-        "sender": 254,
-        "subject": 500,
-        "body": 20000
-    }
+    # Check subject length
+    if email.get("subject") is not None:
 
-    for field, limit in limits.items():
-    
-        if field in email and email[field] is not None:
-
-            if len(email[field]) > limit:
-                return False, f"{field} exceeds the maximum length."
+        if len(email["subject"]) > MAX_SUBJECT_LENGTH:
+            return False, "subject exceeds the maximum length."
 
     # Check optional links and attachments
     for field in ["links", "attachments"]:
@@ -68,17 +63,19 @@ def validate_email(email):
             if not all(isinstance(item, str) for item in email[field]):
                 return False, f"Every item in {field} must be text."
 
+            # Check individual item lengths
+            for item in email[field]:
+
+                if field == "links" and len(item) > MAX_URL_LENGTH:
+                    return False, "A URL exceeds the maximum length."
+
+                if field == "attachments" and len(item) > MAX_ATTACHMENT_LENGTH:
+                    return False, "An attachment filename exceeds the maximum length."
+
     return True, "Email input is valid."
 
 
-
-
 # HTML and script sanitization
-
-from html.parser import HTMLParser
-import re
-
-
 class EmailHTMLParser(HTMLParser):
 
     def __init__(self):
@@ -126,14 +123,7 @@ def sanitize_html(body):
     }
 
 
-
-
 # Combine validation and sanitization
-
-
-
-# Combine validation and sanitization
-
 def process_email(email):
 
     # Step 1: Validate input
@@ -149,22 +139,41 @@ def process_email(email):
     subject = email.get("subject") or ""
     body = email.get("body") or ""
 
-    # Step 3: Sanitize email body
-    result = sanitize_html(body)
+    # Step 3: Check body length and truncate if necessary
+    sanitization_warnings = []
 
-    # Step 4: Prepare processed email
+    if len(body) > MAX_BODY_LENGTH:
+        body_for_analysis = body[:MAX_BODY_LENGTH]
+
+        sanitization_warnings.append(
+            f"Email body was truncated to {MAX_BODY_LENGTH} characters."
+        )
+
+    else:
+        body_for_analysis = body
+
+    # Step 4: Sanitize the body used for analysis
+    result = sanitize_html(body_for_analysis)
+
+    # Step 5: Prepare processed email
     processed_email = {
         "sender": clean_text(email.get("sender") or ""),
         "subject": clean_text(subject),
 
-        # Preserve original email body
+        # Preserve the complete original body
         "original_body": body,
 
-        # Use extracted text for analysis
+        # Use the limited, extracted text for analysis
         "cleaned_body": result["cleaned_text"],
 
         # Record whether a script tag was found
         "script_detected": result["script_detected"],
+
+        # Record input warnings for later display
+        "sanitization_warnings": sanitization_warnings,
+
+        # Record whether the body was truncated
+        "body_truncated": len(body) > MAX_BODY_LENGTH,
 
         "links": email.get("links", []),
         "attachments": email.get("attachments", [])
