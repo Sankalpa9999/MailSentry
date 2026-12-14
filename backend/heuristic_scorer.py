@@ -388,20 +388,39 @@ def detect_risky_attachment(attachments):
     matched_files = []
 
     for attachment in attachments:
-        filename = attachment.strip().lower()
+
+        # Handle dictionary format from feature_parser
+        if isinstance(attachment, dict):
+            filename = attachment.get("filename", "")
+
+        # Handle normal string format
+        elif isinstance(attachment, str):
+            filename = attachment
+
+        else:
+            continue
+
+        filename = filename.strip().lower()
 
         if not filename:
             continue
 
-        extension = "." + filename.rsplit(".", 1)[-1] if "." in filename else ""
+        extension = (
+            "." + filename.rsplit(".", 1)[-1]
+            if "." in filename else ""
+        )
 
         is_risky = (
             extension in RISKY_ATTACHMENT_EXTENSIONS
-            or re.search(DOUBLE_EXTENSION_PATTERN, filename) is not None
+            or re.search(
+                DOUBLE_EXTENSION_PATTERN,
+                filename,
+                re.IGNORECASE
+            ) is not None
         )
 
         if is_risky:
-            matched_files.append(attachment)
+            matched_files.append(filename)
 
     if matched_files:
         return {
@@ -569,4 +588,51 @@ def detect_grammar_typos(text):
         "triggered": False,
         "matched_patterns": [],
         "explanation": None
+    }
+    
+    
+def calculate_risk_score(email_features):
+    """
+    Run all eight detection rules and calculate the final risk score.
+    """
+
+    # Combine subject and body for text-based detection
+    email_text = " ".join([
+        email_features.get("subject") or "",
+        email_features.get("body") or ""
+    ])
+
+    # Run all eight detection rules
+    rule_results = [
+        detect_credential_financial(email_text),
+        detect_lookalike_domain(email_features.get("sender")),
+        detect_link_mismatch(email_features.get("links", [])),
+        detect_urgency_pressure(email_text),
+        detect_risky_attachment(email_features.get("attachments", [])),
+        detect_phishing_lexicon(email_text),
+        detect_generic_salutation(email_text),
+        detect_grammar_typos(email_text)
+    ]
+
+    # Calculate raw score
+    raw_score = sum(
+        rule["points"]
+        for rule in rule_results
+        if rule["triggered"]
+    )
+
+    # Clamp final score to 100
+    final_score = min(MAX_SCORE, raw_score)
+
+    # Collect triggered rules
+    triggered_rules = [
+        rule for rule in rule_results
+        if rule["triggered"]
+    ]
+
+    return {
+        "raw_score": raw_score,
+        "score": final_score,
+        "triggered_rules": triggered_rules,
+        "rules_checked": len(rule_results)
     }

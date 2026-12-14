@@ -63,7 +63,7 @@ class TestRealEmails(unittest.TestCase):
                     msg=result.get("error", "Analysis failed")
                 )
 
-                self.assertEqual(result["status"], "scoring_pending")
+                self.assertEqual(result["status"], "analysis_complete")
 
     def test_known_email_extractions(self):
 

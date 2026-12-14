@@ -2,7 +2,8 @@
 from backend.input_sanitizer import process_email
 from backend.feature_parser import parse_email_features
 from backend.raw_email_parser import parse_raw_email
-
+from backend.heuristic_scorer import calculate_risk_score
+from backend.risk_classifier import classify_risk
 
 def check_evidence_availability(email):
 
@@ -31,16 +32,12 @@ def check_evidence_availability(email):
 
     return "insufficient_data"
 
-
 def analyze_email(email):
     
-    
-        # Step 0: Convert raw email text into structured data
+    # Step 0: Convert raw email text into structured data
     if isinstance(email, str):
-
         try:
             email = parse_raw_email(email)
-
         except (TypeError, ValueError) as error:
             return {
                 "success": False,
@@ -63,7 +60,7 @@ def analyze_email(email):
 
     # Step 3: Extract email features
     features = parse_email_features(processed["data"])
-    
+
     # Step 3.1: Preserve additional raw email information
     features.update({
         "date": email.get("date"),
@@ -73,11 +70,23 @@ def analyze_email(email):
         "raw_text": email.get("raw_text", "")
     })
 
-    # Step 4: Return analysis results
+    # Step 4: Calculate phishing risk score
+    scoring_result = calculate_risk_score(features)
+
+    # Step 5: Classify risk level
+    risk_level = classify_risk(scoring_result["score"])
+
+    # Step 6: Return complete analysis results
     return {
         "success": True,
-        "status": "scoring_pending",
+        "status": "analysis_complete",
         "evidence_status": evidence_status,
-        "message": "Feature extraction completed. Risk scoring is not yet available.",
-        "data": features
+        "data": {
+            **features,
+            "raw_score": scoring_result["raw_score"],
+            "score": scoring_result["score"],
+            "risk_level": risk_level,
+            "triggered_rules": scoring_result["triggered_rules"],
+            "rules_checked": scoring_result["rules_checked"]
+        }
     }

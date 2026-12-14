@@ -1018,7 +1018,7 @@ class TestPipeline(unittest.TestCase):
         result = analyze_email(email)
 
         self.assertTrue(result["success"])
-        self.assertEqual(result["status"], "scoring_pending")
+        self.assertEqual(result["status"], "analysis_complete")
 
     def test_invalid_email(self):
         email = 12345
@@ -1142,7 +1142,7 @@ class TestPipeline(unittest.TestCase):
         result = analyze_email(email)
 
         self.assertTrue(result["success"])
-        self.assertEqual(result["status"], "scoring_pending")
+        self.assertEqual(result["status"], "analysis_complete")
         self.assertEqual(result["evidence_status"], "sufficient_data")
         self.assertEqual(result["data"]["sender"], "")
 
@@ -1162,7 +1162,7 @@ class TestPipeline(unittest.TestCase):
         result = analyze_email(email)
 
         self.assertTrue(result["success"])
-        self.assertEqual(result["status"], "scoring_pending")
+        self.assertEqual(result["status"], "analysis_complete")
         self.assertEqual(result["evidence_status"], "sufficient_data")
         self.assertEqual(result["data"]["sender"], "")
 
