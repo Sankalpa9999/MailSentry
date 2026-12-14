@@ -3,6 +3,9 @@
  
 #  Input Sanitizer
  
+import email
+
+
 def clean_text(text):
     cleaned_text = text.strip()
     return cleaned_text
@@ -18,23 +21,27 @@ def validate_email(email):
     if not isinstance(email, dict):
         return False, "Email input must be a dictionary."
 
-    # Sender is mandatory
-    if "sender" not in email:
-        return False, "Missing required field: sender"
+     # Sender is optional
+    if "sender" in email:
 
-    if not isinstance(email["sender"], str):
-        return False, "sender must be text."
+        if email["sender"] is not None:
 
-    if not email["sender"].strip():
-        return False, "sender cannot be empty."
+            if not isinstance(email["sender"], str):
+                return False, "sender must be text."
+
+            if len(email["sender"]) > 254:
+                return False, "sender exceeds the maximum length."
 
     # Subject and body are optional
+# Subject and body are optional
     optional_fields = ["subject", "body"]
 
     for field in optional_fields:
 
-        if field in email and not isinstance(email[field], str):
-            return False, f"{field} must be text."
+        if field in email:
+
+            if email[field] is not None and not isinstance(email[field], str):
+                return False, f"{field} must be text."
 
     # Check maximum lengths
     limits = {
@@ -44,9 +51,11 @@ def validate_email(email):
     }
 
     for field, limit in limits.items():
+    
+        if field in email and email[field] is not None:
 
-        if field in email and len(email[field]) > limit:
-            return False, f"{field} exceeds the maximum length."
+            if len(email[field]) > limit:
+                return False, f"{field} exceeds the maximum length."
 
     # Check optional links and attachments
     for field in ["links", "attachments"]:
@@ -137,15 +146,15 @@ def process_email(email):
         }
 
     # Step 2: Get optional subject and body
-    subject = email.get("subject", "")
-    body = email.get("body", "")
+    subject = email.get("subject") or ""
+    body = email.get("body") or ""
 
     # Step 3: Sanitize email body
     result = sanitize_html(body)
 
     # Step 4: Prepare processed email
     processed_email = {
-        "sender": clean_text(email["sender"]),
+        "sender": clean_text(email.get("sender") or ""),
         "subject": clean_text(subject),
 
         # Preserve original email body

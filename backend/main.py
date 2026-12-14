@@ -255,9 +255,49 @@ from backend.pipeline import analyze_email
 
 
 
-email = {
-    "sender": "support@example.com"
-}
+# email = {
+#     "sender": "support@example.com"
+# }
+
+# result = analyze_email(email)
+
+# print(result)
+
+
+
+
+# Raw email parser
+
+
+# from backend.raw_email_parser import parse_raw_email
+
+# email_text = """
+# Hello,
+
+# Thank you for applying for the position.
+# We regret to inform you that your application was unsuccessful.
+
+# Best regards,
+# Amazon Jobs Team
+# """
+
+# result = parse_raw_email(email_text)
+
+# print(result)
+
+
+from backend.pipeline import analyze_email
+
+email = """
+Hello,
+
+Thank you for applying for the position.
+We regret to inform you that your application
+was unsuccessful.
+
+Best regards,
+Amazon Jobs Team
+"""
 
 result = analyze_email(email)
 

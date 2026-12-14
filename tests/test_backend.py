@@ -1,6 +1,7 @@
 
 # Test your backend functions
 
+import email
 import unittest
 from unittest import result
 
@@ -106,6 +107,7 @@ class TestFeatureParser(unittest.TestCase):
         self.assertTrue(result[2]["is_risky"])
 
     def test_parse_email_features(self):
+        
         email = {
             "sender": "support@example.com",
             "subject": "Verify account",
@@ -121,18 +123,28 @@ class TestFeatureParser(unittest.TestCase):
 
         self.assertEqual(result["sender"], "support@example.com")
         self.assertEqual(result["subject"], "Verify account")
-        self.assertEqual(len(result["links"]), 1)
 
+        # Both URLs should be extracted
+        self.assertEqual(len(result["links"]), 2)
+
+        # Actual hyperlink destination
         self.assertEqual(
             result["links"][0]["domain"],
             "fake-login.com"
+        )
+
+        # Visible URL text
+        self.assertEqual(
+            result["links"][1]["domain"],
+            "paypal.com"
         )
 
         self.assertEqual(
             result["attachments"][0]["extension"],
             ".pdf"
         )
-        
+
+
     def test_extract_domain_accepts_http_and_https(self):
     
         self.assertEqual(
@@ -363,6 +375,504 @@ class TestFeatureParser(unittest.TestCase):
             ["https://example.com", "https://fake-login.com"]
         )
 
+    def test_parse_email_features_without_sender_or_subject(self):
+    
+        email = {
+            "original_body": "Hello, this is a test email."
+        }
+
+        result = parse_email_features(email)
+
+        self.assertEqual(result["sender"], "")
+        self.assertEqual(result["subject"], "")
+        self.assertEqual(result["links"], [])
+        self.assertEqual(result["attachments"], [])
+
+    def test_extract_plain_text_urls(self):
+    
+        from backend.feature_parser import extract_plain_text_urls
+
+        text = """
+        Please verify your account:
+        https://example.com/verify
+
+        Visit http://google.com for more information.
+        """
+
+        result = extract_plain_text_urls(text)
+
+        self.assertEqual(
+            result,
+            [
+                "https://example.com/verify",
+                "http://google.com"
+            ]
+        )
+
+
+    def test_classify_gmail_interface_url(self):
+
+        from backend.feature_parser import classify_link_type
+
+        result = classify_link_type(
+            "https://mail.google.com/mail/u/0/#inbox"
+        )
+
+        self.assertEqual(result, "email_interface")
+
+
+    def test_classify_image_resource_url(self):
+
+        from backend.feature_parser import classify_link_type
+
+        result = classify_link_type(
+            "https://example.com/images/logo.png"
+        )
+
+        self.assertEqual(result, "image_resource")
+
+
+    def test_classify_tracking_url(self):
+
+        from backend.feature_parser import classify_link_type
+
+        result = classify_link_type(
+            "https://example.com/track?id=123"
+        )
+
+        self.assertEqual(result, "tracking_or_unknown")
+
+
+    def test_classify_normal_email_url(self):
+
+        from backend.feature_parser import classify_link_type
+
+        result = classify_link_type(
+            "https://amazon.com/jobs"
+        )
+
+        self.assertEqual(result, "email_link")
+
+
+    def test_classify_click_here_login_url(self):
+
+        from backend.feature_parser import classify_link_type
+
+        result = classify_link_type(
+            "https://example.com/click-here-to-login"
+        )
+
+        self.assertEqual(result, "email_link")
+
+
+    def test_classify_url_with_utm_parameter(self):
+
+        from backend.feature_parser import classify_link_type
+
+        result = classify_link_type(
+            "https://example.com/jobs?utm_source=email"
+        )
+
+        self.assertEqual(result, "tracking_or_unknown")
+
+
+
+# TestRawEmailParser
+
+class TestRawEmailParser(unittest.TestCase):
+
+    def test_extract_sender(self):
+        
+        from backend.raw_email_parser import extract_sender
+
+        text = """
+        Indeed <donotreply@jobalert.indeed.com> Unsubscribe
+        Thu 10 Dec, 21:24
+        """
+
+        result = extract_sender(text)
+
+        self.assertEqual(
+            result,
+            "donotreply@jobalert.indeed.com"
+        )
+
+    def test_extract_sender_amazon(self):
+        
+        from backend.raw_email_parser import extract_sender
+
+        text = """
+        Amazon Staffing noreply@jobs.amazon.com
+
+        Wed 9 Dec, 14:44 (2 days ago)
+        """
+
+        result = extract_sender(text)
+
+        self.assertEqual(
+            result,
+            "noreply@jobs.amazon.com"
+        )
+
+# Add a test for a forwarded email
+    def test_extract_sender_with_footer_email(self):
+        
+        from backend.raw_email_parser import extract_sender
+
+        text = """
+        Indeed <donotreply@jobalert.indeed.com> Unsubscribe
+
+        Hello,
+
+        Please contact support@example.com.
+
+        Regards,
+        Indeed Team
+        """
+
+        result = extract_sender(text)
+
+        self.assertEqual(
+            result,
+            "donotreply@jobalert.indeed.com"
+        )
+
+    def test_extract_subject(self):
+        
+        
+        from backend.raw_email_parser import extract_subject
+        
+        raw_text = """
+        From: sender@example.com
+        Subject: Application Status - Warehouse Associate
+
+        Hello,
+        Thank you for applying.
+        """
+
+        result = extract_subject(raw_text)
+
+        self.assertEqual(
+            result,
+            "Application Status - Warehouse Associate"
+        )
+
+    def test_extract_date(self):
+        
+        from backend.raw_email_parser import extract_date
+
+        raw_text = """
+        From: sender@example.com
+        Subject: Application Status
+        Date: Thu, 10 Dec 2026 21:24:00 +0100
+
+        Hello,
+        Thank you for applying.
+        """
+
+        result = extract_date(raw_text)
+
+        self.assertEqual(
+            result,
+            "Thu, 10 Dec 2026 21:24:00 +0100"
+        )
+
+    def test_extract_gmail_date_indeed(self):
+        
+        from backend.raw_email_parser import extract_date
+
+        raw_text = """
+        Inbox
+        Thu 10 Dec, 21:24 (18 hours ago)
+        """
+
+        result = extract_date(raw_text)
+
+        self.assertEqual(
+            result,
+            "Thu 10 Dec, 21:24 (18 hours ago)"
+        )
+
+
+    def test_extract_gmail_date_amazon(self):
+
+        from backend.raw_email_parser import extract_date
+
+        raw_text = """
+        Inbox
+        Wed 9 Dec, 14:44 (2 days ago)
+        """
+
+        result = extract_date(raw_text)
+
+        self.assertEqual(
+            result,
+            "Wed 9 Dec, 14:44 (2 days ago)"
+        )
+
+
+    def extract_email_warnings(raw_text):
+
+        warnings = []
+
+        warning_phrases = [
+            "why is this message in spam?",
+            "you have blocked",
+            "this message was identified as spam",
+            "report as not spam",
+            "blocked sender"
+        ]
+
+        lines = raw_text.splitlines()
+
+        for index, line in enumerate(lines):
+
+            cleaned_line = line.strip()
+
+            if not cleaned_line:
+                continue
+
+            lower_line = cleaned_line.lower()
+
+            for phrase in warning_phrases:
+
+                if phrase in lower_line:
+
+                    warning = lower_line
+
+                    # Include the explanation after Gmail's spam warning
+                    if phrase == "why is this message in spam?":
+
+                        if index + 1 < len(lines):
+
+                            next_line = lines[index + 1].strip()
+
+                            if next_line.lower().startswith(
+                                "this message is similar to messages"
+                            ):
+                                warning += " " + next_line.lower()
+
+                    if warning not in warnings:
+                        warnings.append(warning)
+
+                    break
+
+        return warnings
+
+
+    def test_extract_email_warnings_preserves_context(self):
+
+        from backend.raw_email_parser import extract_email_warnings
+
+        raw_text = """
+        Why is this message in spam?
+        This message is similar to messages that were identified as spam in the past.
+        Report as not spam
+        """
+
+        result = extract_email_warnings(raw_text)
+
+        self.assertEqual(
+        result[0],
+            "why is this message in spam? this message is similar to messages that were identified as spam in the past."
+        )
+
+    def test_extract_attachment_filenames(self):
+        
+        from backend.raw_email_parser import extract_attachment_filenames
+
+        raw_text = """
+        Hello,
+
+        Please find the document attached.
+
+        Applicant_Information_Introductory_Observation_EN_1.pdf
+        (54 KB)
+        """
+
+        result = extract_attachment_filenames(raw_text)
+
+        self.assertIn(
+            "Applicant_Information_Introductory_Observation_EN_1.pdf",
+            result
+        )
+
+    def test_extract_attachment_filenames_with_short_size(self):
+        
+        from backend.raw_email_parser import extract_attachment_filenames
+
+        raw_text = """
+        Applicant_Information_Introductory_Observation_EN_1.pdf
+        (54K)
+        """
+
+        result = extract_attachment_filenames(raw_text)
+
+        self.assertEqual(
+            result,
+            ["Applicant_Information_Introductory_Observation_EN_1.pdf"]
+        )
+
+    def test_detect_input_format(self):
+        
+        from backend.raw_email_parser import detect_input_format
+
+        gmail_text = """
+        Search mail
+        Inbox
+        Why is this message in spam?
+        """
+
+        forwarded_text = """
+        ---------- Forwarded message ---------
+        From: sender@example.com
+        Subject: Important information
+        """
+
+        body_text = """
+        Hello,
+        Thank you for applying for the position.
+        """
+
+        self.assertEqual(
+            detect_input_format(gmail_text),
+            "gmail_view"
+        )
+
+        self.assertEqual(
+            detect_input_format(forwarded_text),
+            "forwarded_email"
+        )
+
+        self.assertEqual(
+            detect_input_format(body_text),
+            "body_only"
+        )
+
+    def test_extract_subject_from_gmail(self):
+
+        from backend.raw_email_parser import extract_subject
+
+        indeed_text = """
+        Using Gmail with screen readers
+        2 of 2,383
+        lagerhelfer in Bedburg: Lagerhelfer (m/w/d) at Logistik PLUS e. K.
+        Inbox
+
+        Indeed <donotreply@jobalert.indeed.com> Unsubscribe
+        """
+
+        amazon_text = """
+        Using Gmail with screen readers
+        39 of 12,672
+
+        Application Status Warehouse Associate (m/f/d) – Duisburg
+
+        Inbox
+
+        Amazon Staffing noreply@jobs.amazon.com
+        """
+
+        self.assertEqual(
+            extract_subject(indeed_text),
+            "lagerhelfer in Bedburg: Lagerhelfer (m/w/d) at Logistik PLUS e. K."
+        )
+
+        self.assertEqual(
+            extract_subject(amazon_text),
+            "Application Status Warehouse Associate (m/f/d) – Duisburg"
+        )
+
+    def test_parse_raw_email_rejects_non_string_input(self):
+
+        from backend.raw_email_parser import parse_raw_email
+
+        with self.assertRaises(TypeError):
+            parse_raw_email(None)
+
+        with self.assertRaises(TypeError):
+            parse_raw_email(123)
+
+    def test_parse_raw_email_rejects_empty_input(self):
+
+        from backend.raw_email_parser import parse_raw_email
+
+        with self.assertRaises(ValueError):
+            parse_raw_email("")
+
+        with self.assertRaises(ValueError):
+            parse_raw_email("   ")
+
+
+    def test_extract_sender_returns_none_when_missing(self):
+
+        from backend.raw_email_parser import extract_sender
+
+        result = extract_sender("Hello, your application was received.")
+
+        self.assertIsNone(result)
+
+
+    def test_extract_subject_returns_none_when_missing(self):
+
+        from backend.raw_email_parser import extract_subject
+
+        result = extract_subject("Hello, your application was received.")
+
+        self.assertIsNone(result)
+
+
+    def test_extract_date_returns_none_when_missing(self):
+
+        from backend.raw_email_parser import extract_date
+
+        result = extract_date("Hello, your application was received.")
+
+        self.assertIsNone(result)
+
+
+    def test_detect_forwarded_email(self):
+
+        from backend.raw_email_parser import detect_input_format
+
+        email = """
+        ---------- Forwarded message ---------
+        From: sender@example.com
+        Subject: Important information
+
+        Please review this message.
+        """
+
+        result = detect_input_format(email)
+
+        self.assertEqual(result, "forwarded_email")
+
+    def test_detect_forwarded_email_inside_gmail(self):
+        
+            from backend.raw_email_parser import detect_input_format
+
+            email = """
+            Search mail
+            In: inbox
+
+            ---------- Forwarded message ---------
+            From: sender@example.com
+            Subject: Important information
+
+            Please review this message.
+            """
+
+            result = detect_input_format(email)
+
+            self.assertEqual(result, "gmail_view")
+
+
+
+
+
+
+
+
 # Input Sanitizer tests
 
 class TestInputSanitizer(unittest.TestCase):
@@ -393,8 +903,8 @@ class TestInputSanitizer(unittest.TestCase):
 
         result, message = validate_email(email)
 
-        self.assertFalse(result)
-        self.assertIn("sender", message)
+        self.assertTrue(result)
+
 
     def test_empty_sender(self):
         email = {
@@ -405,8 +915,8 @@ class TestInputSanitizer(unittest.TestCase):
 
         result, message = validate_email(email)
 
-        self.assertFalse(result)
-        self.assertIn("sender", message)
+        self.assertTrue(result)
+
 
     def test_empty_subject(self):
         email = {
@@ -481,6 +991,18 @@ class TestInputSanitizer(unittest.TestCase):
         self.assertEqual(result["data"]["original_body"], "")
 
 
+    def test_process_email_without_sender(self):
+        email = {
+        "subject": "Hello",
+        "body": "This is a body-only email."
+        }
+
+        result = process_email(email)
+
+        self.assertTrue(result["success"])
+        self.assertEqual(result["data"]["sender"], "")
+
+
 # Pipeline tests
 
 class TestPipeline(unittest.TestCase):
@@ -499,11 +1021,7 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(result["status"], "scoring_pending")
 
     def test_invalid_email(self):
-        email = {
-            "sender": "",
-            "subject": "Hello",
-            "body": "Hello user"
-        }
+        email = 12345
 
         result = analyze_email(email)
 
@@ -546,7 +1064,6 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(result["data"]["subject"], "")
 
 
-
     def test_insufficient_evidence(self):
 
         email = {
@@ -575,7 +1092,6 @@ class TestPipeline(unittest.TestCase):
             result["evidence_status"],
             "sufficient_data"
         )
-
 
 
     def test_email_with_only_attachment(self):
@@ -607,3 +1123,90 @@ class TestPipeline(unittest.TestCase):
             result["evidence_status"],
             "sufficient_data"
         )
+
+    def test_body_only_email_without_sender(self):
+    
+        email = {
+            "body": """
+            Hello,
+
+            Thank you for applying for the position.
+            We regret to inform you that your application
+            was unsuccessful.
+
+            Best regards,
+            Amazon Jobs Team
+            """
+        }
+
+        result = analyze_email(email)
+
+        self.assertTrue(result["success"])
+        self.assertEqual(result["status"], "scoring_pending")
+        self.assertEqual(result["evidence_status"], "sufficient_data")
+        self.assertEqual(result["data"]["sender"], "")
+
+    def test_raw_text_email_without_sender(self): 
+    
+        email = """
+        Hello,
+
+        Thank you for applying for the position.
+        We regret to inform you that your application
+        was unsuccessful.
+
+        Best regards,
+        Amazon Jobs Team
+        """
+
+        result = analyze_email(email)
+
+        self.assertTrue(result["success"])
+        self.assertEqual(result["status"], "scoring_pending")
+        self.assertEqual(result["evidence_status"], "sufficient_data")
+        self.assertEqual(result["data"]["sender"], "")
+
+
+    def test_raw_email_metadata_is_preserved(self):
+
+        from backend.pipeline import analyze_email
+
+        raw_text = """
+        Search mail
+        From: Indeed <donotreply@jobalert.indeed.com>
+        Subject: Lagerhelfer Job Alert
+        Date: Thu, 10 Dec 2026 21:24:00 +0100
+
+        Why is this message in spam?
+        Hello, here is your job alert.
+        """
+
+        result = analyze_email(raw_text)
+
+        self.assertTrue(result["success"])
+
+        data = result["data"]
+
+        self.assertEqual(
+            data["sender"],
+            "donotreply@jobalert.indeed.com"
+        )
+
+        self.assertEqual(
+            data["subject"],
+            "Lagerhelfer Job Alert"
+        )
+
+        self.assertEqual(
+            data["date"],
+            "Thu, 10 Dec 2026 21:24:00 +0100"
+        )
+
+        self.assertIn(
+            "why is this message in spam?",
+            data["email_warnings"]
+        )
+
+        self.assertEqual(data["input_format"], "gmail_view")
+
+        self.assertEqual(data["raw_text"], raw_text)

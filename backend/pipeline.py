@@ -1,12 +1,51 @@
 
-
-
 from backend.input_sanitizer import process_email
 from backend.feature_parser import parse_email_features
+from backend.raw_email_parser import parse_raw_email
 
+
+def check_evidence_availability(email):
+
+    # Check whether subject contains information
+    has_subject = bool(email.get("subject", "").strip())
+
+    # Check whether body contains information
+    body = (
+        email.get("original_body")
+        or email.get("cleaned_body")
+        or email.get("body")
+        or ""
+    )
+
+    has_body = bool(body.strip())
+
+    # Check whether links are available
+    has_links = bool(email.get("links", []))
+
+    # Check whether attachments are available
+    has_attachments = bool(email.get("attachments", []))
+
+    # At least one useful source of evidence is required
+    if has_subject or has_body or has_links or has_attachments:
+        return "sufficient_data"
+
+    return "insufficient_data"
 
 
 def analyze_email(email):
+    
+    
+        # Step 0: Convert raw email text into structured data
+    if isinstance(email, str):
+
+        try:
+            email = parse_raw_email(email)
+
+        except (TypeError, ValueError) as error:
+            return {
+                "success": False,
+                "error": str(error)
+            }
 
     # Step 1: Validate and sanitize the email
     processed = process_email(email)
@@ -24,6 +63,15 @@ def analyze_email(email):
 
     # Step 3: Extract email features
     features = parse_email_features(processed["data"])
+    
+    # Step 3.1: Preserve additional raw email information
+    features.update({
+        "date": email.get("date"),
+        "email_warnings": email.get("email_warnings", []),
+        "quoted_messages": email.get("quoted_messages", []),
+        "input_format": email.get("input_format", "unknown"),
+        "raw_text": email.get("raw_text", "")
+    })
 
     # Step 4: Return analysis results
     return {
@@ -33,32 +81,3 @@ def analyze_email(email):
         "message": "Feature extraction completed. Risk scoring is not yet available.",
         "data": features
     }
-
-    
-
-
-
-from backend.input_sanitizer import process_email
-from backend.feature_parser import parse_email_features
-
-
-
-def check_evidence_availability(email):
-
-    # Check whether subject contains information
-    has_subject = bool(email.get("subject", "").strip())
-
-    # Check whether body contains information
-    has_body = bool(email.get("body", "").strip())
-
-    # Check whether links are available
-    has_links = bool(email.get("links", []))
-
-    # Check whether attachments are available
-    has_attachments = bool(email.get("attachments", []))
-
-    # At least one useful source of evidence is required
-    if has_subject or has_body or has_links or has_attachments:
-        return "sufficient_data"
-
-    return "insufficient_data"

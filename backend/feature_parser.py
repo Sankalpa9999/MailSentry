@@ -2,9 +2,32 @@
  
  
 import os
+import re
 import tldextract
 
 from urllib.parse import urlparse
+
+
+def extract_plain_text_urls(text):
+    
+    # Step 1: Check input type
+    if not isinstance(text, str):
+        return []
+
+    # Step 2: Find URLs in ordinary text
+    pattern = r"https?://[^\s<>\"']+"
+
+    urls = re.findall(pattern, text)
+
+    # Step 3: Remove common trailing punctuation
+    cleaned_urls = []
+
+    for url in urls:
+        url = url.rstrip(".,;:!?)]}")
+
+        cleaned_urls.append(url)
+
+    return cleaned_urls
 
 
 def extract_domain(url):
@@ -153,10 +176,83 @@ def extract_file_extensions(attachments):
 
 # function that collects all extracted email features.
 
+
+def classify_link_type(url):
+
+    if not isinstance(url, str):
+        return "unknown"
+
+    try:
+        parsed_url = urlparse(url)
+
+    except ValueError:
+        return "unknown"
+
+    hostname = (parsed_url.hostname or "").lower()
+    path = parsed_url.path.lower()
+
+    # Check for a valid HTTP or HTTPS URL
+    if parsed_url.scheme.lower() not in ["http", "https"] or not hostname:
+        return "unknown"
+
+    # Gmail interface URLs
+    if hostname == "mail.google.com":
+        return "email_interface"
+
+    # Image resources
+    image_extensions = (
+        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"
+    )
+
+    if path.endswith(image_extensions):
+        return "image_resource"
+
+    # Check URL path segments
+    path_segments = path.strip("/").split("/")
+
+    tracking_paths = {
+        "track",
+        "tracking",
+        "redirect",
+        "click"
+    }
+
+    if any(segment in tracking_paths for segment in path_segments):
+        return "tracking_or_unknown"
+
+    # Check common tracking query parameters
+    query_parameters = parsed_url.query.lower()
+
+    tracking_parameters = [
+        "utm_source",
+        "utm_medium",
+        "utm_campaign",
+        "gclid",
+        "fbclid",
+        "msclkid",
+        "click_id",
+        "tracking_id",
+        "mc_cid",
+        "mc_eid"
+    ]
+
+    for parameter in tracking_parameters:
+
+        if parameter + "=" in query_parameters:
+            return "tracking_or_unknown"
+
+    return "email_link"
+
+
 def parse_email_features(email):
     
     # Step 1: Extract links from HTML body
     anchor_links = extract_anchor_links(
+        email.get("original_body", "")
+    )
+
+    # Step 1.1: Extract URLs from ordinary text
+    plain_text_urls = extract_plain_text_urls(
         email.get("original_body", "")
     )
 
@@ -172,6 +268,7 @@ def parse_email_features(email):
     for link in anchor_links:
 
         url = link["href"]
+        
 
     # Ignore non-string or empty URLs
         if not isinstance(url, str) or not url.strip():
@@ -181,7 +278,17 @@ def parse_email_features(email):
             seen_urls.add(url)
             unique_links.append(link)
 
-     
+     # Add plain-text URLs without duplicates
+    for url in plain_text_urls:
+
+        if url not in seen_urls:
+
+            seen_urls.add(url)
+
+            unique_links.append({
+                "anchor_text": "",
+                "href": url
+            })     
 
          # Step 5: Add valid separately supplied links without duplicates
     for url in provided_links:
@@ -199,9 +306,14 @@ def parse_email_features(email):
                 "href": url
         })
 
-    # Step 6: Extract root domains
+    # Step 6: Extract root domains and classify links
     for link in unique_links:
+
         link["domain"] = extract_domain(link["href"])
+
+        link["link_type"] = classify_link_type(
+            link["href"]
+        )
 
     # Step 7: Extract attachment information
     attachments = extract_file_extensions(
@@ -210,8 +322,8 @@ def parse_email_features(email):
 
     # Step 8: Return extracted features
     return {
-        "sender": email["sender"],
-        "subject": email["subject"],
+        "sender": email.get("sender") or "",
+        "subject": email.get("subject") or "",
         "links": unique_links,
         "attachments": attachments
     }
