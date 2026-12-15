@@ -562,10 +562,12 @@ def detect_grammar_typos(text):
     matched_patterns = []
 
     for pattern in GRAMMAR_TYPO_PATTERNS:
-        if re.search(pattern, text, re.IGNORECASE):
+        flags = 0 if pattern == r"\s{2,}[a-z]" else re.IGNORECASE
+
+        if re.search(pattern, text, flags):
             matched_patterns.append(pattern)
 
-    all_caps_words = re.findall(r"\b[A-Z]{2,}\b", text)
+    all_caps_words = re.findall(r"\b[A-Z]{3,}\b", text)
 
     if len(all_caps_words) >= MINIMUM_ALL_CAPS_WORDS:
         matched_patterns.append("minimum_three_all_caps_words")

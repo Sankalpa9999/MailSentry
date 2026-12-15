@@ -62,12 +62,19 @@ def analyze_email(email):
     features = parse_email_features(processed["data"])
 
     # Step 3.1: Preserve additional raw email information
+    # Step 3.1: Preserve additional raw email and sanitization information
     features.update({
         "date": email.get("date"),
         "email_warnings": email.get("email_warnings", []),
         "quoted_messages": email.get("quoted_messages", []),
         "input_format": email.get("input_format", "unknown"),
         "raw_text": email.get("raw_text", "")
+    })
+
+    features.update({
+        "script_detected": processed["data"]["script_detected"],
+        "sanitization_warnings": processed["data"]["sanitization_warnings"],
+        "body_truncated": processed["data"]["body_truncated"],
     })
 
     # Step 4: Calculate phishing risk score

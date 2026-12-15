@@ -141,14 +141,10 @@ def extract_anchor_links(html_content):
 # Extract attachment file extensions
 
 # Extensions identified as risky in our project
-RISKY_EXTENSIONS = {
-    ".exe",
-    ".html",
-    ".htm",
-    ".iso",
-    ".vbs",
-    ".zip"
-}
+RISKY_EXTENSIONS = [
+    ".html", ".htm", ".exe", ".iso", ".vbs", ".zip",
+    ".scr", ".bat", ".cmd", ".js", ".wsf", ".lnk", ".img"
+]
 
 
 def extract_file_extensions(attachments):

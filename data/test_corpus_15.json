@@ -1,0 +1,471 @@
+{
+  "metadata": {
+    "project": "MailSentry",
+    "milestone": "M3 (Sprint 2)",
+    "corpus_name": "test_corpus_15",
+    "version": "1.0",
+    "rules_source": "rules_config.json",
+    "total_emails": 15,
+    "composition": {
+      "phishing": 5,
+      "safe": 5,
+      "edge_case": 5
+    },
+    "score_scale": {
+      "min": 0,
+      "max": 100,
+      "raw_sum_max": 110,
+      "clamp_formula": "min(100, raw_score)"
+    },
+    "risk_tiers": {
+      "Low": {
+        "min": 0,
+        "max": 29
+      },
+      "Medium": {
+        "min": 30,
+        "max": 59
+      },
+      "High": {
+        "min": 60,
+        "max": 100
+      }
+    },
+    "binary_positive_class": "Predicted positive = risk_tier Medium or High. Actual positive = ground_truth_label 'malicious'.",
+    "matching_assumptions": [
+      "Scored text = subject + newline + body after links are extracted and HTML is stripped; sender is only used by RULE_02, URLs and anchors only by RULE_03, attachments only by RULE_05.",
+      "Keyword rules (01, 04, 06, 07) are case-insensitive and match on word boundaries, so 'otp' does not fire inside 'footprint'.",
+      "Each rule fires at most once per email, regardless of how many keywords match.",
+      "RULE_02 fires if the sender domain ends in a suspicious TLD, or if homoglyph-normalised domain equals a protected domain while the original is neither that domain nor a subdomain of it.",
+      "RULE_03 fires if anchor text contains a protected brand keyword (first word, e.g. 'office' for 'office 365') but the href registered domain (last two labels) does not contain it, or if any URL matches raw_ip_url_regex.",
+      "RULE_05 fires on a blocked extension or the double-extension regex, matched case-insensitively against each attachment filename.",
+      "RULE_08 fires if any pattern matches (the whitespace pattern is case-sensitive, the typo pattern is not) or the text has 3 or more all-caps words of 3+ letters.",
+      "Bodies are written so that tag stripping never produces two whitespace characters followed by a lowercase letter, whichever way the parser replaces tags."
+    ]
+  },
+  "emails": [
+    {
+      "id": "TC-P01",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Microsoft 365 password-expiry credential harvest: homoglyph sender (rn->m), mismatched link, urgency, generic greeting.",
+      "input": {
+        "sender": "it-support@rnicrosoft.com",
+        "subject": "Action required: verify your password",
+        "body": "Dear user,\n\nYour Microsoft 365 mailbox password expires today. Please sign in through the link below to keep access.\n\n<a href=\"http://m365-secure-login.example-verify.top/auth\">Microsoft 365 Sign In</a>.\n\nThank you,\nIT Support",
+        "urls": [
+          "http://m365-secure-login.example-verify.top/auth"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 80,
+        "final_score": 80,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P02",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Vendor bank-detail change (BEC-style): amaz0n.com typosquat, double-extension attachment, payment and billing language.",
+      "input": {
+        "sender": "billing@amaz0n.com",
+        "subject": "Invoice payment due - updated bank account details",
+        "body": "Dear client,\n\nOur banking details have changed. Please update your billing records and send the wire transfer to the new account shown in the attached form.\n\nFailure to comply may delay your order.\n\nRegards,\nAccounts Receivable",
+        "urls": [],
+        "attachments": [
+          "Invoice_4471.pdf.html"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_05_RISKY_ATTACHMENT",
+          "RULE_06_PHISHING_LEXICON",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_05_RISKY_ATTACHMENT": 15,
+          "RULE_06_PHISHING_LEXICON": 10,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 90,
+        "final_score": 90,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P03",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Fake HR payroll update from a suspicious-TLD domain with an HTML attachment (credential form).",
+      "input": {
+        "sender": "hr-payroll@company-hr.top",
+        "subject": "Payroll update required for all staff",
+        "body": "Dear employee,\n\nPlease review the attached payroll form and confirm your identity before Friday.\n\nHR Portal Team",
+        "urls": [],
+        "attachments": [
+          "Payroll_Form.html"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_05_RISKY_ATTACHMENT",
+          "RULE_06_PHISHING_LEXICON",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_05_RISKY_ATTACHMENT": 15,
+          "RULE_06_PHISHING_LEXICON": 10,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 75,
+        "final_score": 75,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P04",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "CEO-fraud gift card request from a .xyz look-alike of company.com; few linguistic signals, so it only reaches Medium.",
+      "input": {
+        "sender": "ceo.office@company.com.xyz",
+        "subject": "Quick favor needed",
+        "body": "Are you available right now?\n\nI need you to buy gift card vouchers for a client and send me the codes before the end of the day. Keep this between us.\n\nThanks",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20
+        },
+        "raw_score": 45,
+        "final_score": 45,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P05",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Kitchen-sink phish that triggers all 8 rules (raw 110) to prove the clamp to 100.",
+      "input": {
+        "sender": "alerts@g00gle.com",
+        "subject": "URGENT!!! Verify your password now",
+        "body": "Dear customer,\n\nUnusual activity detected on your Google account. Your account will be suspended within 24 hours. Click here to restore access.\n\n<a href=\"http://185.220.101.45/google/login\">Google Account Security</a>\n\nIGNORE THIS AT YOUR OWN RISK\n\nGoogle Security Team",
+        "urls": [
+          "http://185.220.101.45/google/login"
+        ],
+        "attachments": [
+          "Security_Update.exe"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_05_RISKY_ATTACHMENT",
+          "RULE_06_PHISHING_LEXICON",
+          "RULE_07_GENERIC_SALUTATION",
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_05_RISKY_ATTACHMENT": 15,
+          "RULE_06_PHISHING_LEXICON": 10,
+          "RULE_07_GENERIC_SALUTATION": 5,
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 110,
+        "final_score": 100,
+        "risk_tier": "High"
+      },
+      "edge_case_focus": "Score clamp: min(100, 110)"
+    },
+    {
+      "id": "TC-S01",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Internal meeting reschedule from the protected company.com domain.",
+      "input": {
+        "sender": "maria.keller@company.com",
+        "subject": "Sprint planning moved to Thursday",
+        "body": "Hi team,\n\nSprint planning is moving to Thursday at 10:00 in the second-floor meeting room. Please add your estimates to the board beforehand.\n\nThanks,\nMaria",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S02",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Genuine Google Calendar invite; link text and destination both on google.com.",
+      "input": {
+        "sender": "calendar-notification@google.com",
+        "subject": "Invitation: Design review",
+        "body": "You have been invited to Design review.\n\nWhen: Friday 14:00\n\nView the event in <a href=\"https://calendar.google.com/calendar/event?eid=abc123\">Google Calendar</a>.\n\nForwarding this invitation could allow others to join.",
+        "urls": [
+          "https://calendar.google.com/calendar/event?eid=abc123"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S03",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Genuine Amazon shipping notice with a PDF receipt and a matching amazon.com link.",
+      "input": {
+        "sender": "shipment-tracking@amazon.com",
+        "subject": "Your order has shipped",
+        "body": "Hello Anna,\n\nYour order #112-8841 has shipped and should arrive on Monday.\n\n<a href=\"https://www.amazon.com/progress-tracker/112-8841\">Track your package</a>.\n\nPayment method: Visa ending in 4242.\n\nThank you for shopping with us.",
+        "urls": [
+          "https://www.amazon.com/progress-tracker/112-8841"
+        ],
+        "attachments": [
+          "receipt_112-8841.pdf"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S04",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Personal dinner plans from a free-mail address (gmail.com is not a protected domain).",
+      "input": {
+        "sender": "jonas.weber@gmail.com",
+        "subject": "Dinner on Saturday?",
+        "body": "Hey Laura,\n\nAre we still on for dinner on Saturday? I booked a table for 19:30 at the Italian place near the station.\n\nLet me know if the time works.\n\nJonas",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S05",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "HR policy mail with PDF and XLSX attachments and a link whose text and destination both match company.com.",
+      "input": {
+        "sender": "hr@company.com",
+        "subject": "Annual leave policy 2027",
+        "body": "Hello everyone,\n\nThe updated leave policy for 2027 is attached. Please read it before booking time off.\n\nYou can also find it on the <a href=\"https://intranet.company.com/hr/leave\">Company intranet</a>.\n\nKind regards,\nPeople Team",
+        "urls": [
+          "https://intranet.company.com/hr/leave"
+        ],
+        "attachments": [
+          "Leave_Policy_2027.pdf",
+          "Holiday_Calendar.xlsx"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-E01",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Legitimate Microsoft security notice that naturally contains 'password' and 'unusual sign-in activity'. Known false-positive risk.",
+      "input": {
+        "sender": "account-security-noreply@accountprotection.microsoft.com",
+        "subject": "Microsoft account security notice",
+        "body": "Hello Alex,\n\nWe noticed unusual sign-in activity on your Microsoft account. If this was you, no action is needed. If not, change your password at <a href=\"https://account.microsoft.com/security\">Microsoft account security</a>.\n\nThe Microsoft account team",
+        "urls": [
+          "https://account.microsoft.com/security"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_06_PHISHING_LEXICON"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_06_PHISHING_LEXICON": 10
+        },
+        "raw_score": 35,
+        "final_score": 35,
+        "risk_tier": "Medium"
+      },
+      "edge_case_focus": "Legitimate subdomain of a protected domain must not fire RULE_02; keyword rules still fire (false positive)."
+    },
+    {
+      "id": "TC-E02",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Mild subscription reminder landing exactly on the Low/Medium boundary (30).",
+      "input": {
+        "sender": "billing@readingclub.example.org",
+        "subject": "Subscription reminder",
+        "body": "Dear customer,\n\nThis is a final notice about your annual subscription. Please complete the account verification step in your profile page before renewal.\n\nBest regards,\nThe Reading Club",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_06_PHISHING_LEXICON",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_06_PHISHING_LEXICON": 10,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 30,
+        "final_score": 30,
+        "risk_tier": "Medium"
+      },
+      "edge_case_focus": "Boundary: score 30 is Medium, not Low."
+    },
+    {
+      "id": "TC-E03",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Friend asks for bank details to split rent. A single 25-pt rule, the highest score that still stays Low.",
+      "input": {
+        "sender": "alice.baker@hotmail.com",
+        "subject": "Rent split for December",
+        "body": "Hi Tom,\n\nCan you send me your bank account details so I can split the rent for December? I will pay back your share on Friday.\n\nAlice",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25
+        },
+        "raw_score": 25,
+        "final_score": 25,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Boundary: 25 is the highest reachable Low score."
+    },
+    {
+      "id": "TC-E04",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "PayPal typosquat (paypa1.com) with password request and suspension threat, landing exactly on the Medium/High boundary (60).",
+      "input": {
+        "sender": "support@paypa1.com",
+        "subject": "Alert: account suspended",
+        "body": "Hello,\n\nWe have limited your PayPal account. To regain full use, please verify your password using the secure form we sent earlier.\n\nPayPal Support",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_04_URGENCY_PRESSURE"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_04_URGENCY_PRESSURE": 15
+        },
+        "raw_score": 60,
+        "final_score": 60,
+        "risk_tier": "High"
+      },
+      "edge_case_focus": "Boundary: score 60 is High, not Medium."
+    },
+    {
+      "id": "TC-E05",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Brand-in-subdomain trick: link text shows PayPal.com/deals but the real registered domain is secure-check.xyz. Only RULE_03 fires, so it is missed (Low).",
+      "input": {
+        "sender": "offers@deals-mailer.example.org",
+        "subject": "Your weekly offers",
+        "body": "Hello,\n\nThis week's top deals are ready.\n\nSee them at <a href=\"http://paypal.secure-check.xyz/deals\">PayPal.com/deals</a>.\n\nThe Deals Team",
+        "urls": [
+          "http://paypal.secure-check.xyz/deals"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_03_LINK_MISMATCH"
+        ],
+        "rule_points": {
+          "RULE_03_LINK_MISMATCH": 15
+        },
+        "raw_score": 15,
+        "final_score": 15,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Registered-domain check (last two labels) must catch the brand placed in a subdomain; known false-negative: one rule alone stays Low."
+    }
+  ]
+}
