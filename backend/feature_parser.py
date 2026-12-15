@@ -324,6 +324,7 @@ def parse_email_features(email):
     return {
         "sender": email.get("sender") or "",
         "subject": email.get("subject") or "",
+        "body": email.get("cleaned_body") or "",
         "links": unique_links,
         "attachments": attachments
     }
