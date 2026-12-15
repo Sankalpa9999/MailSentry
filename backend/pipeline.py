@@ -72,6 +72,7 @@ def analyze_email(email):
     })
 
     features.update({
+        "cleaned_body": processed["data"]["cleaned_body"],
         "script_detected": processed["data"]["script_detected"],
         "sanitization_warnings": processed["data"]["sanitization_warnings"],
         "body_truncated": processed["data"]["body_truncated"],

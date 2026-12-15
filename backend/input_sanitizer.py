@@ -2,6 +2,7 @@
 # Validate and sanitize email input
 
 from html.parser import HTMLParser
+from urllib.parse import urlparse
 import re
 
 
@@ -15,6 +16,10 @@ MAX_ATTACHMENT_LENGTH = 255
 
 # Clean text
 def clean_text(text):
+    # Remove unwanted control characters
+    text = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]", "", text)
+
+    # Remove leading and trailing spaces
     return text.strip()
 
 
@@ -35,6 +40,12 @@ def validate_email(email):
 
             if len(email["sender"]) > MAX_SENDER_LENGTH:
                 return False, "sender exceeds the maximum length."
+            
+            if email["sender"] and not re.fullmatch(
+                r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}",
+                email["sender"]
+            ):
+                return False, "sender must be a valid email address."
 
     # Subject and body are optional
     optional_fields = ["subject", "body"]
@@ -68,9 +79,25 @@ def validate_email(email):
 
                 if field == "links" and len(item) > MAX_URL_LENGTH:
                     return False, "A URL exceeds the maximum length."
+                
+                
+                if field == "links" and item:
+    
+                    parsed_url = urlparse(item)
+
+                    if (
+                        parsed_url.scheme not in ("http", "https")
+                        or not parsed_url.netloc
+                        or "." not in parsed_url.netloc
+                    ):
+                        return False, "A URL must be a valid HTTP or HTTPS URL."
 
                 if field == "attachments" and len(item) > MAX_ATTACHMENT_LENGTH:
                     return False, "An attachment filename exceeds the maximum length."
+                
+                
+                if field == "attachments" and not item.strip():
+                    return False, "An attachment filename cannot be empty."
 
     return True, "Email input is valid."
 
@@ -116,6 +143,9 @@ def sanitize_html(body):
 
     # Remove unnecessary spaces
     cleaned_text = re.sub(r"\s+", " ", cleaned_text).strip()
+
+    # Remove unwanted control characters
+    cleaned_text = clean_text(cleaned_text)
 
     return {
         "cleaned_text": cleaned_text,

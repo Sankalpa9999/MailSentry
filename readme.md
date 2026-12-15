@@ -7,6 +7,9 @@ Already working
 - Eight-rule scoring integration
 - Risk classification
 - 72 passing automated tests
+- 15-email evaluation dataset from Shobhit
+
+
 
 
 
@@ -16,4 +19,11 @@ Needs final verification
 - HTML handling and scoring input
 - Attachment extension consistency
 - Insufficient-evidence behaviour
-- 15-email evaluation dataset from Shobhit
+- 
+
+
+
+
+python -m unittest discover -s tests -p "test*.py" -v
+
+python evaluate_corpus.py
