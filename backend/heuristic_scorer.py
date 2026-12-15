@@ -166,12 +166,14 @@ def detect_lookalike_domain(sender):
 
         protected_name = protected_domain.rsplit(".", 1)[0]
         normalized_protected = normalize_domain(protected_name)
-
         # Check for a protected brand within the sender domain
         if normalized_protected in normalized_domain:
 
-            # Exact legitimate domain is not suspicious
-            if domain == protected_domain:
+            # Exact trusted domains and their subdomains are legitimate
+            if (
+                domain == protected_domain
+                or domain.endswith("." + protected_domain)
+            ):
                 continue
 
             suspicious = True
