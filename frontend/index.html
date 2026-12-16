@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>MailSentry — Phishing Email Risk Checker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">M</div><div><b>MailSentry</b><small>EMAIL SECURITY</small></div></div>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav active" data-view="triage"><span class="nav-icon">⌕</span><span>Email Triage</span></button>
+      <button class="nav" data-view="history"><span class="nav-icon">◷</span><span>Assessment History</span></button>
+      <div class="side-spacer"></div>
+      <div class="side-status"><span class="status-dot"></span><span>Backend connection</span><b id="connection-label">Checking…</b></div>
+      <div class="sidebar-foot">MAILSENTRY · COURSE PROJECT</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb"><span>MailSentry</span><i>›</i><b id="page-title">Email Triage</b></div>
+        <div class="top-actions"><span class="api-state"><i></i><span id="api-state-text">Connecting to server</span></span><button class="btn btn-primary btn-small" id="new-check">＋ New Check</button></div>
+      </header>
+
+      <section id="triage-view">
+        <div class="workspace-grid">
+          <section class="input-panel card">
+            <div class="section-head">
+              <div><h1>Check a Suspicious Email</h1><p>Paste the email text below or attach an .eml / .txt file — sender, links, and attachments are extracted automatically on this device before analysis.</p></div>
+            </div>
+
+            <div class="sample-row">
+              <select id="sample-select" aria-label="Choose sample email">
+                <option value="">Choose a sample email…</option>
+                <option value="benign">[BEN-01] Quarterly Engineering All-Hands</option>
+                <option value="phishing">[PH-01] Urgent password verification</option>
+                <option value="invoice">[PH-02] Outstanding invoice notice</option>
+              </select>
+              <button class="btn btn-light" id="clear-form">↻ &nbsp;Clear</button>
+            </div>
+
+            <div class="upload-box" id="drop-zone">
+              <div class="upload-icon">⇧</div>
+              <div class="upload-copy"><b>Attach an email file (.eml or .txt)</b><span>Drag and drop here or browse from your device (max 250 KB · never executed)</span><small id="file-name"></small></div>
+              <button class="btn btn-light" id="choose-file">Choose File</button>
+              <input type="file" id="email-file" accept=".eml,.txt,text/plain,message/rfc822" hidden>
+            </div>
+
+            <div class="paste-head"><label for="email-raw">Or Paste Full Email Text</label><span id="char-count">0 chars</span></div>
+            <textarea id="email-raw" class="email-editor" spellcheck="false" placeholder="From: sender@example.com&#10;To: you@example.com&#10;Subject: Email subject&#10;&#10;Paste the complete email message here…"></textarea>
+            <div class="helper-text">The frontend extracts sender, subject, message body, links and attachment filenames. Only text is sent to the backend; attachments are never uploaded or opened.</div>
+
+            <label class="ai-toggle"><input type="checkbox" id="include-ai"><span class="fake-check"></span><span><b>Include optional AI coaching brief</b><small>Adds a plain-language summary alongside the deterministic score. Requires a configured backend AI endpoint.</small></span></label>
+            <div class="form-footer"><span class="privacy"><span>▣</span> Local file parsing · Passive text only</span><button class="btn btn-primary check-btn" id="check-risk">Check Email Risk <span>→</span></button></div>
+            <div class="error-banner hidden" id="form-error" role="alert"></div>
+          </section>
+
+          <section class="result-column">
+            <div class="result-card card" id="result-card">
+              <div class="empty-result" id="empty-result">
+                <div class="empty-shield">⌑</div><h2>Your assessment will appear here</h2><p>Paste an email or choose a sample, then select <b>Check Email Risk</b>.</p>
+              </div>
+              <div id="result-content" class="hidden">
+                <div class="risk-header" id="risk-header">
+                  <div class="risk-main">
+                    <div class="risk-line"><span class="risk-symbol" id="risk-symbol">✓</span><b id="risk-level">Low Risk</b><span class="assessment-id" id="assessment-id"></span></div>
+                    <h2 id="risk-guidance"></h2>
+                    <div class="risk-meter"><span id="risk-meter-fill"></span></div>
+                    <div class="risk-meta"><span id="detected-domain">Detected domain: —</span><span id="risk-count">0 risk signals</span><span id="analysis-time"></span></div>
+                  </div>
+                  <div class="score-box"><small>Risk Score</small><strong id="risk-score">0</strong><span>/ 100</span></div>
+                </div>
+
+                <div class="parsed-grid">
+                  <div><small>Parsed sender</small><b id="parsed-sender">—</b></div>
+                  <div><small>Parsed subject</small><b id="parsed-subject">—</b></div>
+                  <div><small>Links found</small><b id="parsed-links">0</b></div>
+                  <div><small>Attachments detected</small><b id="parsed-attachments">0</b></div>
+                </div>
+
+                <section class="result-section">
+                  <div class="section-title"><h3>Why It Received This Score</h3><span id="raw-score">Raw sum: 0 pts</span></div>
+                  <div id="indicator-list" class="indicator-list"><div class="no-signals">No risk indicators have been returned yet.</div></div>
+                  <p class="safe-next" id="safe-next"></p>
+                </section>
+
+                <section class="result-section links-section">
+                  <div class="section-title"><h3>♧ &nbsp;Links Extracted</h3><span id="link-total">0</span></div>
+                  <div id="links-list" class="links-list"><span class="muted">No links extracted.</span></div>
+                </section>
+
+                <section class="result-section coaching-section">
+                  <div class="section-title"><h3>✧ &nbsp;AI Plain-Language Coaching Brief</h3><span class="optional-label">OPTIONAL</span></div>
+                  <p>Optional employee coaching summary grounded strictly in the deterministic score above.</p>
+                  <div id="coaching-output" class="coaching-output hidden"></div>
+                  <button class="btn btn-light btn-small" id="generate-brief">Generate AI Brief</button>
+                  <div class="inline-note hidden" id="coaching-note"></div>
+                </section>
+
+                <section class="result-section remediation-section">
+                  <div class="section-title"><h3>Record Remediation Action</h3><span id="action-status">Status: Pending review</span></div>
+                  <label class="note-label" for="remediation-note">Optional note for IT Security audit log</label>
+                  <input id="remediation-note" class="note-input" placeholder="e.g. Received in finance inbox; did not click any links.">
+                  <div class="remediation-actions"><button class="btn btn-danger" id="report-it">⚑ &nbsp;Report to IT Security</button><button class="btn btn-light" id="dismiss-safe">⊘ &nbsp;Dismiss as Safe</button></div>
+                  <div class="inline-note hidden" id="action-note"></div>
+                </section>
+
+                <div class="download-report-row">
+                  <button class="btn btn-primary" id="download-report" type="button">Download Assessment Report (PDF)</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="history-view" class="card history-card hidden">
+        <div class="history-head"><div><h1>Assessment History</h1><p>Previous email checks recorded by the MailSentry backend.</p></div><button class="btn btn-light" id="refresh-history">↻ Refresh</button></div>
+        <div class="table-wrap"><table><thead><tr><th>ASSESSMENT</th><th>SENDER</th><th>RISK</th><th>SCORE</th><th>ACTION</th><th>DATE</th></tr></thead><tbody id="history-rows"><tr><td colspan="6" class="table-empty">Loading history…</td></tr></tbody></table></div>
+      </section>
+      <footer><span>MailSentry · AI-Assisted Phishing Email Risk Checker</span><span>Decision-support prototype · Always verify suspicious messages independently</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

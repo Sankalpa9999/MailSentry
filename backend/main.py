@@ -288,17 +288,17 @@ from backend.pipeline import analyze_email
 
 from backend.pipeline import analyze_email
 
-email = """
-Hello,
+# email = """
+# Hello,
 
-Thank you for applying for the position.
-We regret to inform you that your application
-was unsuccessful.
+# Thank you for applying for the position.
+# We regret to inform you that your application
+# was unsuccessful.
 
-Best regards,
-Amazon Jobs Team
-"""
+# Best regards,
+# Amazon Jobs Team
+# """
 
-result = analyze_email(email)
+# result = analyze_email(email)
 
-print(result)
+# print(result)

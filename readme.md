@@ -22,3 +22,23 @@ python -m unittest discover -s tests -p "test*.py" -v
 python evaluate_corpus.py
 
 python demo_email.py
+
+
+
+
+
+
+
+python -m uvicorn backend.api:app
+
+python -m uvicorn backend.api:app --reload
+
+.\frontend\run_frontend.bat
+
+
+
+| Service               | Address                                           |
+| --------------------- | ------------------------------------------------- |
+| Frontend homepage     | `<span>http://127.0.0.1:3000</span>`            |
+| FastAPI documentation | `<span>http://127.0.0.1:8000/docs</span>`       |
+| Backend health        | `<span>http://127.0.0.1:8000/api/health</span>` |
