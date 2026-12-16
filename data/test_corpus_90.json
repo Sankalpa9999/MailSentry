@@ -1,0 +1,2439 @@
+{
+  "metadata": {
+    "project": "MailSentry",
+    "milestone": "M3 (Sprint 2)",
+    "corpus_name": "test_corpus_15",
+    "version": "2.0 (extended: 30 per category)",
+    "note": "Same file name as the 15-email baseline, extended to 90 emails. Rule IDs and points are copied from rules_config.json.",
+    "rules_source": "rules_config.json",
+    "total_emails": 90,
+    "composition": {
+      "phishing": 30,
+      "safe": 30,
+      "edge_case": 30
+    },
+    "expected_tier_distribution": {
+      "phishing": {
+        "High": 13,
+        "Medium": 17
+      },
+      "safe": {
+        "Low": 30
+      },
+      "edge_case": {
+        "Low": 19,
+        "Medium": 8,
+        "High": 3
+      }
+    },
+    "score_scale": {
+      "min": 0,
+      "max": 100,
+      "raw_sum_max": 110,
+      "clamp_formula": "min(100, raw_score)"
+    },
+    "risk_tiers": {
+      "Low": {
+        "min": 0,
+        "max": 29
+      },
+      "Medium": {
+        "min": 30,
+        "max": 59
+      },
+      "High": {
+        "min": 60,
+        "max": 100
+      }
+    },
+    "binary_positive_class": "Predicted positive = risk_tier Medium or High. Actual positive = ground_truth_label 'malicious'.",
+    "matching_assumptions": [
+      "Scored text = subject + newline + body after links are extracted and HTML is stripped; sender is only used by RULE_02, URLs and anchors only by RULE_03, attachments only by RULE_05.",
+      "Bodies longer than 25000 characters are truncated before scoring and the result carries the warning 'body_truncated'.",
+      "Keyword rules (01, 04, 06, 07) are case-insensitive and match on word boundaries, so 'otp' does not fire inside 'footprint'.",
+      "Each rule fires at most once per email, regardless of how many keywords match.",
+      "RULE_02 fires if the sender domain ends in a suspicious TLD, or if the homoglyph-normalised domain equals a protected domain (or a subdomain of it) while the original is neither that domain nor a subdomain of it. The sender is lower-cased first.",
+      "RULE_03 fires if anchor text contains a protected brand keyword as a whole word or phrase and the href's registered domain (last two labels) does not contain the brand's first word and the host is not inside a protected domain; it also fires if any URL matches raw_ip_url_regex.",
+      "RULE_05 fires on a blocked extension or the double-extension regex, matched case-insensitively against each attachment filename.",
+      "RULE_08 fires if any pattern matches (the whitespace pattern is case-sensitive, the typo pattern is not) or the text has 3 or more all-caps words of 3+ letters (each occurrence counts).",
+      "Bodies are written so that HTML tag stripping gives the same result whether tags are replaced by a space or by nothing."
+    ]
+  },
+  "emails": [
+    {
+      "id": "TC-P01",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "DHL customs-fee scam: .xyz sender, card payment, 48-hour deadline.",
+      "input": {
+        "sender": "notifications@dhl-express-delivery.xyz",
+        "subject": "Your parcel is on hold - pay customs fee",
+        "body": "Hello,\n\nWe tried to deliver your parcel today but a small customs fee of 2.99 EUR is still unpaid. Without payment the package goes back to the sender. You can pay with your credit card in under a minute. Please pay within 48 hours.\n\nPay here: <a href=\"http://dhl-parcel-fee.top/pay\">Pay customs fee</a>.\n\nDHL Express Team",
+        "urls": [
+          "http://dhl-parcel-fee.top/pay"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_04_URGENCY_PRESSURE"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_04_URGENCY_PRESSURE": 15
+        },
+        "raw_score": 60,
+        "final_score": 60,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P02",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Fake locked Apple ID: app1e.com homoglyph, brand link to a .click site, identity check.",
+      "input": {
+        "sender": "support@app1e.com",
+        "subject": "Your Apple ID has been locked",
+        "body": "Dear customer,\n\nYour Apple ID was used to sign in from a new device in Lagos, Nigeria. For your protection your account locked until you confirm your identity.\n\n<a href=\"http://apple-id-unlock.verify-account.click/start\">Apple ID Unlock</a>\n\nApple Support",
+        "urls": [
+          "http://apple-id-unlock.verify-account.click/start"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_06_PHISHING_LEXICON",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_06_PHISHING_LEXICON": 10,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 65,
+        "final_score": 65,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P03",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Streaming-service billing scam on a .top domain with a 24-hour threat.",
+      "input": {
+        "sender": "billing@netflix-support.top",
+        "subject": "Payment declined - update your billing details",
+        "body": "Hi,\n\nWe could not process your last payment. To keep watching please update your billing information within 24 hours or your membership will be cancelled.\n\nUpdate here: <a href=\"http://netflix-billing.account-check.top/update\">Update Payment</a>.\n\nThe Netflix Team",
+        "urls": [
+          "http://netflix-billing.account-check.top/update"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_06_PHISHING_LEXICON"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_06_PHISHING_LEXICON": 10
+        },
+        "raw_score": 45,
+        "final_score": 45,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P04",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Fake bank security check asking for IBAN and SWIFT code.",
+      "input": {
+        "sender": "service@secure-bankmail.work",
+        "subject": "Security check required on your account",
+        "body": "Dear account holder,\n\nAs part of a routine security check we need you to confirm your IBAN and the SWIFT code of your account. Please reply with both details so we can complete the review.\n\nKind regards,\nOnline Banking Security",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 50,
+        "final_score": 50,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P05",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Fake voicemail with an HTML attachment from a .zip-TLD sender.",
+      "input": {
+        "sender": "voicemail@pbx-service.zip",
+        "subject": "New voice message (0:42)",
+        "body": "You have received a new voice message.\n\nCaller: +49 40 5550 1182\nDuration: 0:42\n\nOpen the attached file to listen to it.",
+        "urls": [],
+        "attachments": [
+          "voicemail_0042.html"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_05_RISKY_ATTACHMENT"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_05_RISKY_ATTACHMENT": 15
+        },
+        "raw_score": 35,
+        "final_score": 35,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P06",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Mailbox-full phish: 0ffice.com sender, Office 365 brand link to a foreign host, 12-hour deadline.",
+      "input": {
+        "sender": "admin@0ffice.com",
+        "subject": "Mailbox quota exceeded - action needed",
+        "body": "Dear webmail user,\n\nYour mailbox is almost full and incoming messages will be rejected. Click here to restore access and increase your storage. Please act within 12 hours to avoid losing mail.\n\n<a href=\"http://owa-mail-upgrade.example-hosting.xyz/login\">Office 365 Storage Manager</a>\n\nMail Administrator",
+        "urls": [
+          "http://owa-mail-upgrade.example-hosting.xyz/login"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_06_PHISHING_LEXICON",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_06_PHISHING_LEXICON": 10,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 65,
+        "final_score": 65,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P07",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "FedEx 'undeliverable parcel' with a zipped label from a .cf domain.",
+      "input": {
+        "sender": "tracking@fedex-support.cf",
+        "subject": "Shipment notification - documents attached",
+        "body": "Dear customer,\n\nYour shipment could not be delivered because of an incomplete address. The shipping documents are attached. Please print the label and show it at the nearest pickup point.\n\nFedEx Customer Service",
+        "urls": [],
+        "attachments": [
+          "Shipping_Label_88213.zip"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_05_RISKY_ATTACHMENT",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_05_RISKY_ATTACHMENT": 15,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 40,
+        "final_score": 40,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P08",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Tax refund lure: raw-IP link, bank details and identity check requested.",
+      "input": {
+        "sender": "refunds@tax-refund-office.tk",
+        "subject": "You are eligible for a tax refund",
+        "body": "Dear user,\n\nAfter the last calculation of your annual statement we determined that you are eligible for a refund of 412.60 EUR. To receive it you must confirm your identity and your bank account details.\n\nStart here: <a href=\"http://91.214.124.33/refund/claim\">Claim your refund</a>.\n\nTax Refund Department",
+        "urls": [
+          "http://91.214.124.33/refund/claim"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_06_PHISHING_LEXICON",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_06_PHISHING_LEXICON": 10,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 75,
+        "final_score": 75,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P09",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Fake job offer that asks for an SSN and a direct-deposit change.",
+      "input": {
+        "sender": "recruiter@talent-hire.top",
+        "subject": "Job offer - Senior Analyst (remote)",
+        "body": "Hi,\n\nCongratulations, we reviewed your profile and would like to offer you the position. To prepare your contract and set up the direct deposit change in our payroll system please send a scan of your ID and your SSN.\n\nWelcome aboard,\nTalent Acquisition",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20
+        },
+        "raw_score": 45,
+        "final_score": 45,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P10",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "PayPal 'payment sent' dispute scam with exclamation marks and a mismatched link.",
+      "input": {
+        "sender": "service@paypa1.com",
+        "subject": "PayPal: Your payment of $349.99 was sent!!!",
+        "body": "Hello,\n\nYou sent a payment of $349.99 to Techzone Ltd. If you did not authorize this transaction click the link below to dispute it right now.\n\n<a href=\"http://paypal-dispute.resolution-center.click/case\">PayPal Resolution Center</a>\n\nPayPal Customer Support",
+        "urls": [
+          "http://paypal-dispute.resolution-center.click/case"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 40,
+        "final_score": 40,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P11",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "IT 'MFA migration' asking staff to reply with their one-time code.",
+      "input": {
+        "sender": "helpdesk@company.com.work",
+        "subject": "MFA reset - confirm your one-time code",
+        "body": "Hi,\n\nWe are migrating all accounts to the new authentication server this weekend. To finish your migration reply to this message with the one-time code you receive on your phone. Please do it within 2 hours so you are not locked out.\n\nThanks for your help,\nIT Helpdesk",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_04_URGENCY_PRESSURE"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_04_URGENCY_PRESSURE": 15
+        },
+        "raw_score": 60,
+        "final_score": 60,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P12",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Fake CFO asking for a wire transfer, sent from a .xyz look-alike.",
+      "input": {
+        "sender": "cfo.office@company.xyz",
+        "subject": "Urgent wire transfer - confidential",
+        "body": "Hi,\n\nI am in meetings all day and cannot take calls. I need you to process a wire transfer to a new supplier today. I will send the bank account details in my next message. Please confirm once you are ready.\n\nSent from my iPhone",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20
+        },
+        "raw_score": 45,
+        "final_score": 45,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P13",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Fake shared-document notice: g00gle.com sender, Google Docs link to a foreign site.",
+      "input": {
+        "sender": "drive-shares@g00gle.com",
+        "subject": "Anna Meier shared a document with you",
+        "body": "Anna Meier has shared a document with you.\n\nOpen it here: <a href=\"http://docs-google-share.file-viewer.top/open\">Open in Google Docs</a>.\n\nThe link expires today.",
+        "urls": [
+          "http://docs-google-share.file-viewer.top/open"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_04_URGENCY_PRESSURE"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_04_URGENCY_PRESSURE": 15
+        },
+        "raw_score": 50,
+        "final_score": 50,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P14",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Overdue-invoice mail with a pdf.exe attachment and broken-English phrasing.",
+      "input": {
+        "sender": "accounts@brightlogistics-gmbh.com",
+        "subject": "Invoice 2026-1187 overdue",
+        "body": "Dear client,\n\nPlease find the overdue invoice attached. This is a final notice. Kindly do the needful and arrange the payment today.\n\nRegards,\nAccounts Dept.",
+        "urls": [],
+        "attachments": [
+          "Invoice_2026-1187.pdf.exe"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_05_RISKY_ATTACHMENT",
+          "RULE_07_GENERIC_SALUTATION",
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_05_RISKY_ATTACHMENT": 15,
+          "RULE_07_GENERIC_SALUTATION": 5,
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 40,
+        "final_score": 40,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P15",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Parking-fine scam: card-only payment, 48-hour deadline, legal threat.",
+      "input": {
+        "sender": "info@city-parking-fines.click",
+        "subject": "Unpaid parking fine - final notice",
+        "body": "Dear user,\n\nOur records show an unpaid parking fine of 35.00 EUR. If you do not pay within 48 hours the fine increases and legal action may follow. Payment by credit card only.\n\nPay online: <a href=\"http://city-parking-fines.click/pay\">Pay fine</a>.\n\nTraffic Office",
+        "urls": [
+          "http://city-parking-fines.click/pay"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 65,
+        "final_score": 65,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P16",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Missed-Teams-messages lure; sender ends in .top, link text says Microsoft.",
+      "input": {
+        "sender": "no-reply@teams-notify.microsoft.com.top",
+        "subject": "You have 3 missed messages in Teams",
+        "body": "You have 3 unread messages from your team.\n\n<a href=\"http://teams-login.m1crosoft-online.top/chat\">Open Microsoft Teams</a>.\n\nIf you do not sign in within 24 hours the chat history will be archived.",
+        "urls": [
+          "http://teams-login.m1crosoft-online.top/chat"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_04_URGENCY_PRESSURE"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_04_URGENCY_PRESSURE": 15
+        },
+        "raw_score": 50,
+        "final_score": 50,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P17",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Password-expiry mail from cornpany.com (rn looks like m) with a fake company SSO link.",
+      "input": {
+        "sender": "it-security@cornpany.com",
+        "subject": "Password expires in 24 hours",
+        "body": "Dear employee,\n\nYour network password expires soon. Update it now using the secure portal:\n\n<a href=\"http://company-sso.cornpany-portal.top/reset\">Company Single Sign-On</a>\n\nIT Security Team",
+        "urls": [
+          "http://company-sso.cornpany-portal.top/reset"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 65,
+        "final_score": 65,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P18",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Classic inheritance scam: formal salutation, bank account, broken English.",
+      "input": {
+        "sender": "barrister.james.k@mail-legal.xyz",
+        "subject": "Confidential business proposal",
+        "body": "Dear Sir/Madam,\n\nI am Barrister James Okoro, attorney to the late Mr. Henrik Larsen who died in a car accident leaving 8.5 million EUR in a bank account that nobody has claimed. I want to present you as the next of kin. To start the process, kindly verify your informations and reply within 48 hours.\n\nYours faithfully,\nBarr. James Okoro",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_07_GENERIC_SALUTATION",
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_07_GENERIC_SALUTATION": 5,
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 70,
+        "final_score": 70,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P19",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Colleague-impersonation gift-card request from a free-mail address.",
+      "input": {
+        "sender": "tom.becker.work@gmail.com",
+        "subject": "Quick request",
+        "body": "Hi,\n\nAre you at your desk? I need a favor. Can you pick up 5 gift card codes for a client gift? I will pay you back tomorrow. Please do it within 2 hours and reply when you see this, then I will send the details.\n\nThanks,\nTom",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_04_URGENCY_PRESSURE"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_04_URGENCY_PRESSURE": 15
+        },
+        "raw_score": 40,
+        "final_score": 40,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P20",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Lottery scam: shouting subject, bank account request, 'act now'.",
+      "input": {
+        "sender": "claims@euro-lottery-office.top",
+        "subject": "WINNER!!! Claim your prize",
+        "body": "Dear valued customer,\n\nYour email address won 850,000 EUR in the monthly draw. To release the prize we need your bank account number and a copy of your passport. Act now because unclaimed prizes are cancelled.\n\nLottery Claims Office",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_07_GENERIC_SALUTATION",
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_07_GENERIC_SALUTATION": 5,
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 70,
+        "final_score": 70,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P21",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "QR-code phish: the PDF carries the payload, the text asks to re-activate the account.",
+      "input": {
+        "sender": "security@amazon-help-center.click",
+        "subject": "Amazon account verification needed",
+        "body": "Hello,\n\nWe could not verify your recent order. Scan the QR code in the attached PDF with your phone to re-activate your account. No sign-in is needed on a computer.\n\nAmazon Customer Care",
+        "urls": [],
+        "attachments": [
+          "Amazon_Verification.pdf"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_06_PHISHING_LEXICON"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_06_PHISHING_LEXICON": 10
+        },
+        "raw_score": 30,
+        "final_score": 30,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P22",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Fake file-share notice with a zipped HTML page from a .ml domain.",
+      "input": {
+        "sender": "share@onedrive-files.ml",
+        "subject": "Documents shared with you",
+        "body": "Dear user,\n\nSeveral documents were shared with you. Download the archive and open the HTML file inside to view them in your browser.\n\nOneDrive Notifications",
+        "urls": [],
+        "attachments": [
+          "SharedDocs.zip"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_05_RISKY_ATTACHMENT",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_05_RISKY_ATTACHMENT": 15,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 40,
+        "final_score": 40,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P23",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Fake Apple Pay wallet check asking for card number and CVV.",
+      "input": {
+        "sender": "wallet@apple-pay-support.top",
+        "subject": "Apple Pay card verification",
+        "body": "Hello,\n\nPlease re-enter your Apple Pay card number and CVV to keep your wallet active.\n\n<a href=\"http://apple-wallet.secure-id.top/verify\">Apple Wallet Settings</a>\n\nApple Wallet Team",
+        "urls": [
+          "http://apple-wallet.secure-id.top/verify"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15
+        },
+        "raw_score": 60,
+        "final_score": 60,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P24",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Cloud-storage-full scam with an all-caps subject and a mismatched Apple link.",
+      "input": {
+        "sender": "support@icloud-storage.work",
+        "subject": "URGENT SECURITY NOTICE: storage limit reached",
+        "body": "Dear customer,\n\nYour cloud storage is full and your photos will no longer be backed up. Upgrade now to keep your memories safe.\n\n<a href=\"http://icloud-upgrade.photo-vault.work/plan\">Apple Storage Plans</a>\n\nCloud Support",
+        "urls": [
+          "http://icloud-upgrade.photo-vault.work/plan"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_06_PHISHING_LEXICON",
+          "RULE_07_GENERIC_SALUTATION",
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_06_PHISHING_LEXICON": 10,
+          "RULE_07_GENERIC_SALUTATION": 5,
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 70,
+        "final_score": 70,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P25",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Sextortion bluff that quotes a password and sets a 48-hour deadline.",
+      "input": {
+        "sender": "anon@secure-mail.gq",
+        "subject": "I know your password",
+        "body": "Hello,\n\nI know your password and I recorded you through your webcam. Pay 1200 USD in Bitcoin within 48 hours or I send the video to all your contacts.\n\nDo not try to reply, this address is disposable.",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_04_URGENCY_PRESSURE"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_04_URGENCY_PRESSURE": 15
+        },
+        "raw_score": 60,
+        "final_score": 60,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-P26",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Fake benefits-enrollment deadline from a .top look-alike of the company.",
+      "input": {
+        "sender": "hr-benefits@company-benefits.top",
+        "subject": "Open enrollment closes Friday",
+        "body": "Dear employee,\n\nOpen enrollment ends this week. You must log in and confirm your identity within 48 hours to keep your current benefits.\n\n<a href=\"http://benefits-login.hr-portal-secure.top/enroll\">Benefits Login</a>\n\nHuman Resources",
+        "urls": [
+          "http://benefits-login.hr-portal-secure.top/enroll"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_06_PHISHING_LEXICON",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_06_PHISHING_LEXICON": 10,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 50,
+        "final_score": 50,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P27",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Music-streaming payment failure scam asking for card details.",
+      "input": {
+        "sender": "billing@spotify-payments.cf",
+        "subject": "Your payment failed",
+        "body": "Hi,\n\nYour Premium subscription could not be renewed because your payment method was declined. Please re-enter your credit card details and update your billing address to avoid losing your playlists.\n\nUpdate now: <a href=\"http://spotify-billing.pay-secure.cf/renew\">Update Billing</a>.\n\nThe Spotify Team",
+        "urls": [
+          "http://spotify-billing.pay-secure.cf/renew"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_06_PHISHING_LEXICON"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_06_PHISHING_LEXICON": 10
+        },
+        "raw_score": 55,
+        "final_score": 55,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P28",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Fake scanner mail with a disk-image attachment and a generic greeting.",
+      "input": {
+        "sender": "scanner@copier-service.top",
+        "subject": "Scanned document from MFP-3041",
+        "body": "Attention user,\n\nA document was scanned on your office printer. Please open the attached archive to view it. Scans are deleted automatically after a day.\n\nCopier Service",
+        "urls": [],
+        "attachments": [
+          "Scan_0412.iso"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_05_RISKY_ATTACHMENT",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_05_RISKY_ATTACHMENT": 15,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 40,
+        "final_score": 40,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P29",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Page-takedown threat with a 'final notice' from a .click domain.",
+      "input": {
+        "sender": "pages-support@meta-appeals.click",
+        "subject": "Your page will be disabled",
+        "body": "Hello,\n\nWe received a complaint about copyright infringement on your page. Your page will be disabled unless you submit an appeal immediately. This is your final notice.\n\nSubmit the appeal here: <a href=\"http://appeal-center.meta-support.click/form\">Appeal Form</a>.\n\nCommunity Standards Team",
+        "urls": [
+          "http://appeal-center.meta-support.click/form"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_04_URGENCY_PRESSURE"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_04_URGENCY_PRESSURE": 15
+        },
+        "raw_score": 35,
+        "final_score": 35,
+        "risk_tier": "Medium"
+      }
+    },
+    {
+      "id": "TC-P30",
+      "category": "phishing",
+      "ground_truth_label": "malicious",
+      "description": "Delivery-documents zip whose password is given in the email body.",
+      "input": {
+        "sender": "billing@ship-docs.ml",
+        "subject": "Re: Delivery documents",
+        "body": "Hi,\n\nAttached are the documents for your delivery. The archive is protected, the password is 4417.\n\nRegards,\nDispatch",
+        "urls": [],
+        "attachments": [
+          "Delivery_Docs.zip"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_05_RISKY_ATTACHMENT"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_05_RISKY_ATTACHMENT": 15
+        },
+        "raw_score": 60,
+        "final_score": 60,
+        "risk_tier": "High"
+      }
+    },
+    {
+      "id": "TC-S01",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Landlord confirming a repair visit.",
+      "input": {
+        "sender": "marta.schulz@web.de",
+        "subject": "Re: Heating in the hallway",
+        "body": "Hi Jonas,\n\nThe technician is coming Thursday between 9 and 12. If nobody is home he will leave a note and we can pick another day.\n\nBest,\nMarta",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S02",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Pizza order confirmation, paid on delivery.",
+      "input": {
+        "sender": "orders@luigis-pizza.example.com",
+        "subject": "Order #5521 confirmed",
+        "body": "Thanks for your order, Priya! Your pizza will arrive in about 35 minutes.\n\nOrder: 1x Margherita, 1x Tiramisu\nTotal: 14.50 EUR\nPaid with cash on delivery.\n\nEnjoy!\nLuigi's Pizza",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S03",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Dentist appointment reminder.",
+      "input": {
+        "sender": "reception@smile-dental.example.com",
+        "subject": "Appointment reminder",
+        "body": "Hello Mr. Ostrowski,\n\nThis is a reminder of your check-up on Tuesday 12 January at 14:15. If you cannot make it please call us on 040 555 0192 so we can offer the slot to someone else.\n\nSee you soon,\nSmile Dental",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S04",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "GitHub pull-request notification.",
+      "input": {
+        "sender": "notifications@github.com",
+        "subject": "[acme/web] Pull request #482: Fix date parsing",
+        "body": "Marco D. opened a pull request.\n\nFix date parsing for locales with comma separators. Tests pass locally.\n\nView it on GitHub: <a href=\"https://github.com/acme/web/pull/482\">Pull request #482</a>.\n\nYou are receiving this because you were requested for review.",
+        "urls": [
+          "https://github.com/acme/web/pull/482"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S05",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Genuine Google Account checkup summary.",
+      "input": {
+        "sender": "noreply@google.com",
+        "subject": "Your Google Account security checkup",
+        "body": "Hi Priya,\n\nYour Google Account is up to date. Your recovery phone and email are current, and no issues were found during the last review.\n\n<a href=\"https://myaccount.google.com/security-checkup\">Review your security settings</a>.\n\nThe Google Accounts team",
+        "urls": [
+          "https://myaccount.google.com/security-checkup"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S06",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Colleague's Teams meeting invite with a real microsoft.com link.",
+      "input": {
+        "sender": "lena.fischer@company.com",
+        "subject": "Invitation: Weekly sync (Teams)",
+        "body": "Hi all,\n\nLet's keep the weekly sync at 9:30. The agenda is in the notes below, please add anything you want to cover.\n\nJoin: <a href=\"https://teams.microsoft.com/l/meetup-join/19abc\">Microsoft Teams meeting</a>.\n\nLena",
+        "urls": [
+          "https://teams.microsoft.com/l/meetup-join/19abc"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S07",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Friend suggesting a hike, casual typing.",
+      "input": {
+        "sender": "dave.r@outlook.com",
+        "subject": "weekend?",
+        "body": "Hey mate,\n\nFancy a hike on Sunday? Weather looks decent and i found a trail with a lake at the top. Bring snacks, last time you forgot and we nearly starved.\n\nCheers,\nDave",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S08",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Excited friend: triple exclamation marks and a shouty subject trip RULE_08 only.",
+      "input": {
+        "sender": "sophie@gmx.de",
+        "subject": "WE GOT THE FLAT",
+        "body": "Hi Tim,\n\nThe landlord just called and we got the flat!!! I'm shaking. Come over on Friday and we'll open a bottle.\n\nSophie",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 5,
+        "final_score": 5,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S09",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Real bank newsletter that uses 'Dear customer' (+5 only).",
+      "input": {
+        "sender": "newsletter@sparkasse-musterstadt.example.de",
+        "subject": "Your January statement is ready",
+        "body": "Dear customer,\n\nYour January statement is now available in your online banking. Log in as usual through the official app or website. We never ask for your PIN by email.\n\nKind regards,\nYour Savings Bank",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 5,
+        "final_score": 5,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S10",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Airline online check-in notice.",
+      "input": {
+        "sender": "checkin@nordair.example.com",
+        "subject": "Online check-in is open for LH 401",
+        "body": "Hello Priya,\n\nYou can now check in online for your flight to Lisbon on 22 March. Your boarding pass will be available in the app once you have checked in.\n\nHave a pleasant trip,\nYour crew",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S11",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Genuine Amazon order confirmation with an amazon.com link.",
+      "input": {
+        "sender": "auto-confirm@amazon.com",
+        "subject": "Your Amazon.com order of Garden Hose",
+        "body": "Hello Marcus,\n\nThanks for your order. We'll email you again when it ships.\n\nArriving: Friday\n\nView or manage your order: <a href=\"https://www.amazon.com/gp/css/order-details?orderId=303-1\">Your Orders</a>.\n\nAmazon.com",
+        "urls": [
+          "https://www.amazon.com/gp/css/order-details?orderId=303-1"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S12",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Genuine Apple receipt from a subdomain of apple.com.",
+      "input": {
+        "sender": "no_reply@email.apple.com",
+        "subject": "Your receipt from Apple",
+        "body": "Hi Priya,\n\nHere's your receipt for iCloud+ 200 GB, 2.99 EUR per month. Billed to the card on file.\n\nIf you didn't make this purchase, visit <a href=\"https://support.apple.com/billing\">Apple Support</a>.\n\nApple",
+        "urls": [
+          "https://support.apple.com/billing"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S13",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Genuine PayPal payment receipt.",
+      "input": {
+        "sender": "service@paypal.com",
+        "subject": "Receipt for your payment to Bookshop Berlin",
+        "body": "Hello Priya,\n\nYou paid 23.90 EUR to Bookshop Berlin.\n\nTransaction number: 8841 2210\n\nYou can see the details in your account at <a href=\"https://www.paypal.com/activity\">PayPal</a>.\n\nThanks for using PayPal.",
+        "urls": [
+          "https://www.paypal.com/activity"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S14",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Genuine DHL delivery notice with the real dhl.com tracking link.",
+      "input": {
+        "sender": "noreply@dhl.com",
+        "subject": "Your parcel is out for delivery",
+        "body": "Hello Anna,\n\nYour DHL parcel will be delivered today between 13:00 and 16:00. A signature may be required.\n\nTrack it any time: <a href=\"https://www.dhl.com/tracking?id=JD0146000\">Track your parcel</a>.\n\nParcel Service Germany",
+        "urls": [
+          "https://www.dhl.com/tracking?id=JD0146000"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S15",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Gym newsletter about the winter timetable.",
+      "input": {
+        "sender": "info@fitnessloft.example.org",
+        "subject": "New classes start Monday",
+        "body": "Hi Jonas,\n\nOur winter timetable is live. New this season: Yoga Flow on Tuesdays and a beginner-friendly spin class on Thursdays.\n\nBook your spot in the app or at the front desk.\n\nSee you there,\nThe Fitness Loft team",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S16",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Colleague sends offsite photos in a zip file (RULE_05 fires, still Low).",
+      "input": {
+        "sender": "tom.becker@company.com",
+        "subject": "Photos from the offsite",
+        "body": "Hi all,\n\nHere are the photos from last week, zipped because the folder was too big for one email. Sorry about the quality of the ones with the sunset, my phone was acting up.\n\nTom",
+        "urls": [],
+        "attachments": [
+          "offsite_photos.zip"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_05_RISKY_ATTACHMENT"
+        ],
+        "rule_points": {
+          "RULE_05_RISKY_ATTACHMENT": 15
+        },
+        "raw_score": 15,
+        "final_score": 15,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S17",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "School newsletter about parents evening.",
+      "input": {
+        "sender": "office@gymnasium-musterstadt.example.de",
+        "subject": "Parents evening on 14 February",
+        "body": "Dear parents,\n\nThe parents evening takes place on 14 February from 17:00. You can book a 10 minute slot with each teacher using the sheet in the entrance hall.\n\nKind regards,\nMrs. Albrecht",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S18",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Recruiter proposing an interview slot.",
+      "input": {
+        "sender": "jessica.moore@talentbridge.example.com",
+        "subject": "Interview next week",
+        "body": "Hello Priya,\n\nThank you for applying. We would like to invite you for a 45 minute video interview on Wednesday 20 January at 10:00. Please let me know if that works, otherwise I'm happy to find another time.\n\nBest wishes,\nJessica Moore",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S19",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Freelancer's invoice with a PDF; says 'bank details' but not the flagged phrase.",
+      "input": {
+        "sender": "stefan@koenig-design.example.de",
+        "subject": "Invoice 2026-014",
+        "body": "Hi Anna,\n\nPlease find the invoice for the logo work attached. Payment terms are 14 days, the bank details are at the bottom of the PDF.\n\nThanks again for the great collaboration,\nStefan",
+        "urls": [],
+        "attachments": [
+          "Invoice_2026-014.pdf"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S20",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Developer newsletter with a harmless link.",
+      "input": {
+        "sender": "digest@python-weekly.example.org",
+        "subject": "Python Weekly #612",
+        "body": "Hello,\n\nThis week: a deep dive into async iterators, three libraries for parsing dates, and a tutorial on packaging.\n\nRead the full issue: <a href=\"https://python-weekly.example.org/issues/612\">Issue 612</a>.\n\nUnsubscribe any time using the link in the footer.",
+        "urls": [
+          "https://python-weekly.example.org/issues/612"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S21",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Cinema ticket confirmation.",
+      "input": {
+        "sender": "tickets@kinowelt.example.de",
+        "subject": "Your tickets for Friday",
+        "body": "Hi Lena,\n\nYour tickets are confirmed: 2 seats, row F, Friday 19:45. Show the QR code in the app at the entrance.\n\nEnjoy the film!\nKinowelt Team",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S22",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "University exam registration notice.",
+      "input": {
+        "sender": "registrar@uni-musterstadt.example.edu",
+        "subject": "Exam registration opens Monday",
+        "body": "Dear students,\n\nRegistration for the summer exams opens on Monday at 09:00 and closes on 28 February. Please check your timetable for clashes before you register.\n\nExams Office",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S23",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Neighbour holding a package.",
+      "input": {
+        "sender": "n.hartmann@web.de",
+        "subject": "Your package",
+        "body": "Hi!\n\nThe postman left a package for you at our door. I'm home all evening, just ring the bell whenever.\n\nNadine from flat 3",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S24",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Mum organising Sunday lunch.",
+      "input": {
+        "sender": "mum.reynolds@yahoo.com",
+        "subject": "Sunday lunch",
+        "body": "Hello love,\n\nAre you coming on Sunday? Dad's making his famous roast. Let me know how many of you there'll be and if anyone's vegetarian now!\n\nLove,\nMum",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S25",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Zoom cloud-recording notice.",
+      "input": {
+        "sender": "no-reply@zoom.us",
+        "subject": "Cloud recording is now available",
+        "body": "Hi Marcus,\n\nYour cloud recording for 'Design review' is ready to view for the next 30 days.\n\nWatch it here: <a href=\"https://zoom.us/rec/share/abc123\">Recording link</a>.\n\nZoom",
+        "urls": [
+          "https://zoom.us/rec/share/abc123"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S26",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Real bank terms update that opens with 'Dear customer' (+5 only).",
+      "input": {
+        "sender": "service@commerzbank-musterstadt.example.de",
+        "subject": "Important information about your card",
+        "body": "Dear customer,\n\nWe have updated our terms and conditions. The changes take effect on 1 April. You do not need to do anything. The new terms are available in your online banking.\n\nYours sincerely,\nCustomer Service",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 5,
+        "final_score": 5,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S27",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Office manager hunting for keys; triple question mark trips RULE_08 only.",
+      "input": {
+        "sender": "facilities@company.com",
+        "subject": "Lost: spare meeting room keys",
+        "body": "Hi all,\n\nDoes anyone know where the spare keys for the meeting room went???\n\nThey were on the hook yesterday and now they're gone. Please let me know if you spot them.\n\nThanks,\nSven",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 5,
+        "final_score": 5,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S28",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Conference ticket with a PDF attachment.",
+      "input": {
+        "sender": "events@devconf.example.org",
+        "subject": "Your ticket for DevConf 2027",
+        "body": "Hello Priya,\n\nYou're registered! Your ticket is attached as a PDF. Doors open at 8:30 and the first talk starts at 9:15.\n\nSee you in Hamburg,\nThe DevConf team",
+        "urls": [],
+        "attachments": [
+          "ticket_devconf_2027.pdf"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S29",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Library reminder about items due.",
+      "input": {
+        "sender": "library@stadtbibliothek-musterstadt.example.de",
+        "subject": "Items due soon",
+        "body": "Hello Mr. Hoffmann,\n\nThe following items are due on 3 February: 'The Overstory' and 'Piranesi'. You can renew them online or at the desk.\n\nYour library team",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-S30",
+      "category": "safe",
+      "ground_truth_label": "benign",
+      "description": "Colleague shares a budget draft with a real Google Sheets link.",
+      "input": {
+        "sender": "ravi.shah@company.com",
+        "subject": "Budget draft v2",
+        "body": "Hi Anna,\n\nI've attached the updated budget (v2). A shared copy is here too: <a href=\"https://docs.google.com/spreadsheets/d/1abc/edit\">Google Sheets</a>.\n\nCould you check the travel line? I think I double-counted the train tickets.\n\nRavi",
+        "urls": [
+          "https://docs.google.com/spreadsheets/d/1abc/edit"
+        ],
+        "attachments": [
+          "Budget_2027_v2.xlsx"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      }
+    },
+    {
+      "id": "TC-E01",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Genuine Google new-login alert: the lexicon phrase fires, but the score stays Low.",
+      "input": {
+        "sender": "no-reply@accounts.google.com",
+        "subject": "Security alert: new login on Pixel 8",
+        "body": "Hi Priya,\n\nYour Google Account was just signed in to from a new Pixel 8 device in Hamburg. If this was you, you don't need to do anything. If not, we'll help you secure your account.\n\nCheck activity: <a href=\"https://myaccount.google.com/notifications\">Google Account</a>.\n\nThe Google Accounts team",
+        "urls": [
+          "https://myaccount.google.com/notifications"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_06_PHISHING_LEXICON"
+        ],
+        "rule_points": {
+          "RULE_06_PHISHING_LEXICON": 10
+        },
+        "raw_score": 10,
+        "final_score": 10,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Legitimate security alerts naturally contain RULE_06 phrases; a single lexicon hit must not push the tier up."
+    },
+    {
+      "id": "TC-E02",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "IT awareness-week mail that quotes phishing phrases to teach people. Classic false positive.",
+      "input": {
+        "sender": "security-team@company.com",
+        "subject": "Phishing awareness week: how to spot a fake password reset",
+        "body": "Hi all,\n\nThis week we are running our yearly awareness campaign. Typical phishing emails ask you to confirm your identity, claim your account will be suspended, or ask for your password. If you get one, do not click anything and forward it to the security team.\n\nStay sharp,\nSecurity Team",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_06_PHISHING_LEXICON"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_06_PHISHING_LEXICON": 10
+        },
+        "raw_score": 50,
+        "final_score": 50,
+        "risk_tier": "Medium"
+      },
+      "edge_case_focus": "Known false positive: educational text that quotes attack language reaches Medium."
+    },
+    {
+      "id": "TC-E03",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "IT reminder to switch on MFA by month end. Single 25-pt rule, the top of Low.",
+      "input": {
+        "sender": "it-helpdesk@company.com",
+        "subject": "Reminder: turn on MFA by the end of the month",
+        "body": "Hi team,\n\nA quick reminder that multi-factor authentication will be required for all staff from 1 March. Setup takes about two minutes and the guide is on the intranet.\n\nThanks,\nIT Helpdesk",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25
+        },
+        "raw_score": 25,
+        "final_score": 25,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Boundary: 25 is the highest score that stays Low. 'MFA' matches as a whole word."
+    },
+    {
+      "id": "TC-E04",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Software subscription renewal using 'Dear customer' and 'credit card'. Lands exactly on 30.",
+      "input": {
+        "sender": "billing@acme-saas.example.com",
+        "subject": "Your plan renews on 3 March",
+        "body": "Dear customer,\n\nYour annual plan renews on 3 March. We will charge the credit card on file. If you want to change plans, you can do so in your settings before that date.\n\nThe Acme team",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 30,
+        "final_score": 30,
+        "risk_tier": "Medium"
+      },
+      "edge_case_focus": "Boundary: 30 is Medium, so a harmless renewal notice becomes a false positive."
+    },
+    {
+      "id": "TC-E05",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Hosting-account scam from a clean-looking domain with typos in punctuation. Top of Medium (55).",
+      "input": {
+        "sender": "support@hostingnord.example.net",
+        "subject": "Account verification required!!!",
+        "body": "Hello,\n\nWe could not renew your hosting plan. Your account will be suspended tomorrow. Reply with your login credentials so our team can move the site to the new server.\n\nHosting Support",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_06_PHISHING_LEXICON",
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_06_PHISHING_LEXICON": 10,
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 55,
+        "final_score": 55,
+        "risk_tier": "Medium"
+      },
+      "edge_case_focus": "Boundary: 55 is the highest reachable Medium score without hitting 60."
+    },
+    {
+      "id": "TC-E06",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Microsoft 365 lure landing exactly on 60 without RULE_01.",
+      "input": {
+        "sender": "secure@office-365-login.cf",
+        "subject": "Mailbox suspended due to suspicious activity",
+        "body": "Hello,\n\nPlease sign in to Microsoft 365 within 12 hours to avoid losing access.\n\n<a href=\"http://mail-office365.secure-signin.cf/\">Microsoft 365 Sign In</a>\n\nMicrosoft Mail Team",
+        "urls": [
+          "http://mail-office365.secure-signin.cf/"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_06_PHISHING_LEXICON"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_06_PHISHING_LEXICON": 10
+        },
+        "raw_score": 60,
+        "final_score": 60,
+        "risk_tier": "High"
+      },
+      "edge_case_focus": "Boundary: 60 is High, reached through 20+15+15+10."
+    },
+    {
+      "id": "TC-E07",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Callback scam from paypaI.com (capital i instead of l). The homoglyph table has no I-to-l mapping, so it slips through.",
+      "input": {
+        "sender": "support@paypaI.com",
+        "subject": "Your PayPal receipt",
+        "body": "Hello,\n\nThanks for your payment of 59.00 EUR to Northwind Traders. Your receipt is attached. If you did not make this payment, call us on 040 5550 9001 and we will cancel it right away.\n\nPayPal Support",
+        "urls": [],
+        "attachments": [
+          "Receipt_Northwind.pdf"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Known false negative: homoglyph list lacks 'I' for 'l' (the domain lowercases to paypai.com)."
+    },
+    {
+      "id": "TC-E08",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "German bank phish. The English keyword lists miss it; only the lowercase line after the greeting trips RULE_08.",
+      "input": {
+        "sender": "service@sparkasse-kundenservice.de",
+        "subject": "Ihr Konto wurde vorübergehend gesperrt",
+        "body": "Sehr geehrter Kunde,\n\nwir haben ungewöhnliche Aktivitäten festgestellt. Bitte bestätigen Sie Ihre Daten noch heute, damit Ihr Konto wieder freigeschaltet wird.\n\n<a href=\"http://sparkasse-login.kundencheck-online.de/start\">Jetzt anmelden</a>\n\nIhre Sparkasse",
+        "urls": [
+          "http://sparkasse-login.kundencheck-online.de/start"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 5,
+        "final_score": 5,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Known false negative: keyword lists are English-only."
+    },
+    {
+      "id": "TC-E09",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Genuine German letter from a tax adviser. German style starts the first line after the greeting in lowercase, which trips RULE_08.",
+      "input": {
+        "sender": "info@steuerberater-lang.example.de",
+        "subject": "Ihre Anfrage vom 12. Januar",
+        "body": "Sehr geehrte Frau Weber,\n\nvielen Dank für Ihre Anfrage. Wir haben Ihre Unterlagen erhalten und melden uns bis Freitag mit einem Termin.\n\nMit freundlichen Grüßen\nKanzlei Lang",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 5,
+        "final_score": 5,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Benign German mail scores +5 because of the whitespace-then-lowercase pattern."
+    },
+    {
+      "id": "TC-E10",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Macro-enabled Word file (.docm) pretending to be salary bands. The extension is not on the blocked list.",
+      "input": {
+        "sender": "hr@company-benefits-info.com",
+        "subject": "Updated salary bands 2027",
+        "body": "Hello,\n\nPlease open the attached workbook and enable editing and content to see the new salary bands. Treat the contents as confidential.\n\nHR Team",
+        "urls": [],
+        "attachments": [
+          "Salary_Bands_2027.docm"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Known false negative: .docm/.xlsm are not in blocked_extensions."
+    },
+    {
+      "id": "TC-E11",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Purchase order inside a .7z archive. Only .zip is blocked.",
+      "input": {
+        "sender": "orders@steel-trade-bv.example.com",
+        "subject": "Purchase order 4410",
+        "body": "Hello,\n\nAttached is our purchase order. The archive uses standard compression, please extract it and open the file inside.\n\nBest regards,\nProcurement",
+        "urls": [],
+        "attachments": [
+          "Purchase_Order_4410.7z"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Known false negative: other archive formats (.7z, .rar) are not blocked."
+    },
+    {
+      "id": "TC-E12",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "PayPal look-alike made only with a hyphen (paypal-resolution-center.com). No homoglyph and no suspicious TLD.",
+      "input": {
+        "sender": "support@paypal-resolution-center.com",
+        "subject": "Case 88231 opened on your account",
+        "body": "Hello,\n\nA case was opened on your PayPal account. Please confirm your identity so we can close it.\n\n<a href=\"https://paypal-resolution-center.com/case/88231\">Open case</a>.\n\nPayPal Resolution Team",
+        "urls": [
+          "https://paypal-resolution-center.com/case/88231"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_06_PHISHING_LEXICON"
+        ],
+        "rule_points": {
+          "RULE_06_PHISHING_LEXICON": 10
+        },
+        "raw_score": 10,
+        "final_score": 10,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Known false negative: RULE_02 needs a homoglyph match or a suspicious TLD, not a brand-plus-hyphen domain."
+    },
+    {
+      "id": "TC-E13",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Short link hidden behind Amazon button text. Only RULE_03 fires, so it stays Low.",
+      "input": {
+        "sender": "orders@shop-update.example.com",
+        "subject": "Your Amazon order status",
+        "body": "Hi,\n\nYour recent order has been updated.\n\nCheck status: <a href=\"http://bit.ly/3xAmZ9\">Amazon Order Status</a>.\n\nThanks for shopping with us.",
+        "urls": [
+          "http://bit.ly/3xAmZ9"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_03_LINK_MISMATCH"
+        ],
+        "rule_points": {
+          "RULE_03_LINK_MISMATCH": 15
+        },
+        "raw_score": 15,
+        "final_score": 15,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Known false negative: one 15-pt rule alone never leaves Low."
+    },
+    {
+      "id": "TC-E14",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Internal newsletter whose link goes through an email-tracking redirect, so the anchor and destination domains differ.",
+      "input": {
+        "sender": "communications@company.com",
+        "subject": "Company newsletter - February",
+        "body": "Hi everyone,\n\nThe February newsletter is out with the new office plan, an introduction to our two new colleagues, and the results of the staff survey.\n\nRead it here: <a href=\"https://click.mailtracker-example.net/c/8f3a2\">Company Newsletter</a>.\n\nCommunications Team",
+        "urls": [
+          "https://click.mailtracker-example.net/c/8f3a2"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_03_LINK_MISMATCH"
+        ],
+        "rule_points": {
+          "RULE_03_LINK_MISMATCH": 15
+        },
+        "raw_score": 15,
+        "final_score": 15,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Known false positive: click-tracking redirects look like link mismatches."
+    },
+    {
+      "id": "TC-E15",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Sustainability report mentioning 'footprint', which contains the letters 'otp'.",
+      "input": {
+        "sender": "sustainability@company.com",
+        "subject": "Our carbon footprint report 2026",
+        "body": "Hi all,\n\nThe annual sustainability report is out. Our footprint dropped by 8 percent compared to last year, mostly thanks to the new heating system and fewer flights.\n\nThanks to everyone who took the train.\n\nSustainability Team",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Word-boundary test: 'otp' must not match inside 'footprint'."
+    },
+    {
+      "id": "TC-E16",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Microsoft link whose attacker domain contains the word 'microsoft' (microsoft-online.cloud). The contains-check accepts it.",
+      "input": {
+        "sender": "no-reply@notifications-center.example.net",
+        "subject": "Sign-in blocked",
+        "body": "Hello,\n\nA sign-in to your Microsoft account was blocked. Review it here: <a href=\"https://account-review.microsoft-online.cloud/\">Microsoft Account Review</a>.\n\nMicrosoft Account Team",
+        "urls": [
+          "https://account-review.microsoft-online.cloud/"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Known false negative: RULE_03 treats any registered domain containing the brand word as matching."
+    },
+    {
+      "id": "TC-E17",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Card-details scam in capitals: keyword stuffing counts RULE_01 once.",
+      "input": {
+        "sender": "alerts@card-services.tk",
+        "subject": "ENTER YOUR PIN NOW",
+        "body": "Dear customer,\n\nTo keep your card active you must enter your PIN, your one-time code and your password on the page below. A passcode may also be requested.\n\n<a href=\"http://card-security-check.secure-pay.tk/\">Card Security Page</a>\n\nCard Services",
+        "urls": [
+          "http://card-security-check.secure-pay.tk/"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_07_GENERIC_SALUTATION",
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_07_GENERIC_SALUTATION": 5,
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 55,
+        "final_score": 55,
+        "risk_tier": "Medium"
+      },
+      "edge_case_focus": "Many RULE_01 keywords, one +25. Case-insensitive matching. Shouting hits RULE_08."
+    },
+    {
+      "id": "TC-E18",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Microsoft phish hitting RULE_01 to RULE_06 for a raw total of exactly 100.",
+      "input": {
+        "sender": "security@micr0soft.com",
+        "subject": "Verify your password to avoid account suspended",
+        "body": "Hello,\n\nA sign-in attempt from a new location was blocked. Please sign in and unlock your mailbox. Unusual sign-in activity was recorded on your account.\n\n<a href=\"http://ms-unlock.secure-login-check.top/\">Microsoft Account Unlock</a>\n\nMicrosoft Security",
+        "urls": [
+          "http://ms-unlock.secure-login-check.top/"
+        ],
+        "attachments": [
+          "Unlock_Form.html"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_05_RISKY_ATTACHMENT",
+          "RULE_06_PHISHING_LEXICON"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_05_RISKY_ATTACHMENT": 15,
+          "RULE_06_PHISHING_LEXICON": 10
+        },
+        "raw_score": 100,
+        "final_score": 100,
+        "risk_tier": "High"
+      },
+      "edge_case_focus": "Boundary: raw score exactly 100, no clamping needed."
+    },
+    {
+      "id": "TC-E19",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "PayPal phish hitting seven rules for a raw 105 that must clamp to 100.",
+      "input": {
+        "sender": "service@paypa1.com",
+        "subject": "Action needed on your PayPal account",
+        "body": "Dear account holder,\n\nWe noticed an unauthorized sign-in to your account and your account has been limited. Please verify your password within 24 hours using the form attached or the secure page below.\n\n<a href=\"http://paypal-secure.login-check.xyz/\">PayPal Login</a>\n\nPayPal Security",
+        "urls": [
+          "http://paypal-secure.login-check.xyz/"
+        ],
+        "attachments": [
+          "PayPal_Form.pdf.exe"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_03_LINK_MISMATCH",
+          "RULE_04_URGENCY_PRESSURE",
+          "RULE_05_RISKY_ATTACHMENT",
+          "RULE_06_PHISHING_LEXICON",
+          "RULE_07_GENERIC_SALUTATION"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_04_URGENCY_PRESSURE": 15,
+          "RULE_05_RISKY_ATTACHMENT": 15,
+          "RULE_06_PHISHING_LEXICON": 10,
+          "RULE_07_GENERIC_SALUTATION": 5
+        },
+        "raw_score": 105,
+        "final_score": 100,
+        "risk_tier": "High"
+      },
+      "edge_case_focus": "Clamp: min(100, 105). Brand word in the subdomain does not count, the registered domain is login-check.xyz."
+    },
+    {
+      "id": "TC-E20",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Empty body: the subject and attachment carry the attack.",
+      "input": {
+        "sender": "ar@vendor-payments.example.com",
+        "subject": "Invoice payment due",
+        "body": "",
+        "urls": [],
+        "attachments": [
+          "Invoice_Q1.iso"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_01_CREDENTIAL_FINANCIAL",
+          "RULE_05_RISKY_ATTACHMENT"
+        ],
+        "rule_points": {
+          "RULE_01_CREDENTIAL_FINANCIAL": 25,
+          "RULE_05_RISKY_ATTACHMENT": 15
+        },
+        "raw_score": 40,
+        "final_score": 40,
+        "risk_tier": "Medium"
+      },
+      "edge_case_focus": "Robustness: an empty body must not crash the scorer; subject and attachments are still scored."
+    },
+    {
+      "id": "TC-E21",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Very long forwarded thread with the attack sentence after character 25,000. Truncation hides it.",
+      "input": {
+        "sender": "peter.lang@logistik-example.de",
+        "subject": "Fwd: Fwd: Planning notes",
+        "body": "Hi all,\n\nBelow are the notes from the planning thread, forwarded for reference.\n\nItem 1: The team agreed to review the open tasks for workstream 1 and report back after the next planning session.\n\nItem 2: The team agreed to review the open tasks for workstream 2 and report back after the next planning session.\n\nItem 3: The team agreed to review the open tasks for workstream 3 and report back after the next planning session.\n\nItem 4: The team agreed to review the open tasks for workstream 4 and report back after the next planning session.\n\nItem 5: The team agreed to review the open tasks for workstream 5 and report back after the next planning session.\n\nItem 6: The team agreed to review the open tasks for workstream 6 and report back after the next planning session.\n\nItem 7: The team agreed to review the open tasks for workstream 7 and report back after the next planning session.\n\nItem 8: The team agreed to review the open tasks for workstream 8 and report back after the next planning session.\n\nItem 9: The team agreed to review the open tasks for workstream 9 and report back after the next planning session.\n\nItem 10: The team agreed to review the open tasks for workstream 10 and report back after the next planning session.\n\nItem 11: The team agreed to review the open tasks for workstream 11 and report back after the next planning session.\n\nItem 12: The team agreed to review the open tasks for workstream 12 and report back after the next planning session.\n\nItem 13: The team agreed to review the open tasks for workstream 13 and report back after the next planning session.\n\nItem 14: The team agreed to review the open tasks for workstream 14 and report back after the next planning session.\n\nItem 15: The team agreed to review the open tasks for workstream 15 and report back after the next planning session.\n\nItem 16: The team agreed to review the open tasks for workstream 16 and report back after the next planning session.\n\nItem 17: The team agreed to review the open tasks for workstream 17 and report back after the next planning session.\n\nItem 18: The team agreed to review the open tasks for workstream 18 and report back after the next planning session.\n\nItem 19: The team agreed to review the open tasks for workstream 19 and report back after the next planning session.\n\nItem 20: The team agreed to review the open tasks for workstream 20 and report back after the next planning session.\n\nItem 21: The team agreed to review the open tasks for workstream 21 and report back after the next planning session.\n\nItem 22: The team agreed to review the open tasks for workstream 22 and report back after the next planning session.\n\nItem 23: The team agreed to review the open tasks for workstream 23 and report back after the next planning session.\n\nItem 24: The team agreed to review the open tasks for workstream 24 and report back after the next planning session.\n\nItem 25: The team agreed to review the open tasks for workstream 25 and report back after the next planning session.\n\nItem 26: The team agreed to review the open tasks for workstream 26 and report back after the next planning session.\n\nItem 27: The team agreed to review the open tasks for workstream 27 and report back after the next planning session.\n\nItem 28: The team agreed to review the open tasks for workstream 28 and report back after the next planning session.\n\nItem 29: The team agreed to review the open tasks for workstream 29 and report back after the next planning session.\n\nItem 30: The team agreed to review the open tasks for workstream 30 and report back after the next planning session.\n\nItem 31: The team agreed to review the open tasks for workstream 31 and report back after the next planning session.\n\nItem 32: The team agreed to review the open tasks for workstream 32 and report back after the next planning session.\n\nItem 33: The team agreed to review the open tasks for workstream 33 and report back after the next planning session.\n\nItem 34: The team agreed to review the open tasks for workstream 34 and report back after the next planning session.\n\nItem 35: The team agreed to review the open tasks for workstream 35 and report back after the next planning session.\n\nItem 36: The team agreed to review the open tasks for workstream 36 and report back after the next planning session.\n\nItem 37: The team agreed to review the open tasks for workstream 37 and report back after the next planning session.\n\nItem 38: The team agreed to review the open tasks for workstream 38 and report back after the next planning session.\n\nItem 39: The team agreed to review the open tasks for workstream 39 and report back after the next planning session.\n\nItem 40: The team agreed to review the open tasks for workstream 40 and report back after the next planning session.\n\nItem 41: The team agreed to review the open tasks for workstream 41 and report back after the next planning session.\n\nItem 42: The team agreed to review the open tasks for workstream 42 and report back after the next planning session.\n\nItem 43: The team agreed to review the open tasks for workstream 43 and report back after the next planning session.\n\nItem 44: The team agreed to review the open tasks for workstream 44 and report back after the next planning session.\n\nItem 45: The team agreed to review the open tasks for workstream 45 and report back after the next planning session.\n\nItem 46: The team agreed to review the open tasks for workstream 46 and report back after the next planning session.\n\nItem 47: The team agreed to review the open tasks for workstream 47 and report back after the next planning session.\n\nItem 48: The team agreed to review the open tasks for workstream 48 and report back after the next planning session.\n\nItem 49: The team agreed to review the open tasks for workstream 49 and report back after the next planning session.\n\nItem 50: The team agreed to review the open tasks for workstream 50 and report back after the next planning session.\n\nItem 51: The team agreed to review the open tasks for workstream 51 and report back after the next planning session.\n\nItem 52: The team agreed to review the open tasks for workstream 52 and report back after the next planning session.\n\nItem 53: The team agreed to review the open tasks for workstream 53 and report back after the next planning session.\n\nItem 54: The team agreed to review the open tasks for workstream 54 and report back after the next planning session.\n\nItem 55: The team agreed to review the open tasks for workstream 55 and report back after the next planning session.\n\nItem 56: The team agreed to review the open tasks for workstream 56 and report back after the next planning session.\n\nItem 57: The team agreed to review the open tasks for workstream 57 and report back after the next planning session.\n\nItem 58: The team agreed to review the open tasks for workstream 58 and report back after the next planning session.\n\nItem 59: The team agreed to review the open tasks for workstream 59 and report back after the next planning session.\n\nItem 60: The team agreed to review the open tasks for workstream 60 and report back after the next planning session.\n\nItem 61: The team agreed to review the open tasks for workstream 61 and report back after the next planning session.\n\nItem 62: The team agreed to review the open tasks for workstream 62 and report back after the next planning session.\n\nItem 63: The team agreed to review the open tasks for workstream 63 and report back after the next planning session.\n\nItem 64: The team agreed to review the open tasks for workstream 64 and report back after the next planning session.\n\nItem 65: The team agreed to review the open tasks for workstream 65 and report back after the next planning session.\n\nItem 66: The team agreed to review the open tasks for workstream 66 and report back after the next planning session.\n\nItem 67: The team agreed to review the open tasks for workstream 67 and report back after the next planning session.\n\nItem 68: The team agreed to review the open tasks for workstream 68 and report back after the next planning session.\n\nItem 69: The team agreed to review the open tasks for workstream 69 and report back after the next planning session.\n\nItem 70: The team agreed to review the open tasks for workstream 70 and report back after the next planning session.\n\nItem 71: The team agreed to review the open tasks for workstream 71 and report back after the next planning session.\n\nItem 72: The team agreed to review the open tasks for workstream 72 and report back after the next planning session.\n\nItem 73: The team agreed to review the open tasks for workstream 73 and report back after the next planning session.\n\nItem 74: The team agreed to review the open tasks for workstream 74 and report back after the next planning session.\n\nItem 75: The team agreed to review the open tasks for workstream 75 and report back after the next planning session.\n\nItem 76: The team agreed to review the open tasks for workstream 76 and report back after the next planning session.\n\nItem 77: The team agreed to review the open tasks for workstream 77 and report back after the next planning session.\n\nItem 78: The team agreed to review the open tasks for workstream 78 and report back after the next planning session.\n\nItem 79: The team agreed to review the open tasks for workstream 79 and report back after the next planning session.\n\nItem 80: The team agreed to review the open tasks for workstream 80 and report back after the next planning session.\n\nItem 81: The team agreed to review the open tasks for workstream 81 and report back after the next planning session.\n\nItem 82: The team agreed to review the open tasks for workstream 82 and report back after the next planning session.\n\nItem 83: The team agreed to review the open tasks for workstream 83 and report back after the next planning session.\n\nItem 84: The team agreed to review the open tasks for workstream 84 and report back after the next planning session.\n\nItem 85: The team agreed to review the open tasks for workstream 85 and report back after the next planning session.\n\nItem 86: The team agreed to review the open tasks for workstream 86 and report back after the next planning session.\n\nItem 87: The team agreed to review the open tasks for workstream 87 and report back after the next planning session.\n\nItem 88: The team agreed to review the open tasks for workstream 88 and report back after the next planning session.\n\nItem 89: The team agreed to review the open tasks for workstream 89 and report back after the next planning session.\n\nItem 90: The team agreed to review the open tasks for workstream 90 and report back after the next planning session.\n\nItem 91: The team agreed to review the open tasks for workstream 91 and report back after the next planning session.\n\nItem 92: The team agreed to review the open tasks for workstream 92 and report back after the next planning session.\n\nItem 93: The team agreed to review the open tasks for workstream 93 and report back after the next planning session.\n\nItem 94: The team agreed to review the open tasks for workstream 94 and report back after the next planning session.\n\nItem 95: The team agreed to review the open tasks for workstream 95 and report back after the next planning session.\n\nItem 96: The team agreed to review the open tasks for workstream 96 and report back after the next planning session.\n\nItem 97: The team agreed to review the open tasks for workstream 97 and report back after the next planning session.\n\nItem 98: The team agreed to review the open tasks for workstream 98 and report back after the next planning session.\n\nItem 99: The team agreed to review the open tasks for workstream 99 and report back after the next planning session.\n\nItem 100: The team agreed to review the open tasks for workstream 100 and report back after the next planning session.\n\nItem 101: The team agreed to review the open tasks for workstream 101 and report back after the next planning session.\n\nItem 102: The team agreed to review the open tasks for workstream 102 and report back after the next planning session.\n\nItem 103: The team agreed to review the open tasks for workstream 103 and report back after the next planning session.\n\nItem 104: The team agreed to review the open tasks for workstream 104 and report back after the next planning session.\n\nItem 105: The team agreed to review the open tasks for workstream 105 and report back after the next planning session.\n\nItem 106: The team agreed to review the open tasks for workstream 106 and report back after the next planning session.\n\nItem 107: The team agreed to review the open tasks for workstream 107 and report back after the next planning session.\n\nItem 108: The team agreed to review the open tasks for workstream 108 and report back after the next planning session.\n\nItem 109: The team agreed to review the open tasks for workstream 109 and report back after the next planning session.\n\nItem 110: The team agreed to review the open tasks for workstream 110 and report back after the next planning session.\n\nItem 111: The team agreed to review the open tasks for workstream 111 and report back after the next planning session.\n\nItem 112: The team agreed to review the open tasks for workstream 112 and report back after the next planning session.\n\nItem 113: The team agreed to review the open tasks for workstream 113 and report back after the next planning session.\n\nItem 114: The team agreed to review the open tasks for workstream 114 and report back after the next planning session.\n\nItem 115: The team agreed to review the open tasks for workstream 115 and report back after the next planning session.\n\nItem 116: The team agreed to review the open tasks for workstream 116 and report back after the next planning session.\n\nItem 117: The team agreed to review the open tasks for workstream 117 and report back after the next planning session.\n\nItem 118: The team agreed to review the open tasks for workstream 118 and report back after the next planning session.\n\nItem 119: The team agreed to review the open tasks for workstream 119 and report back after the next planning session.\n\nItem 120: The team agreed to review the open tasks for workstream 120 and report back after the next planning session.\n\nItem 121: The team agreed to review the open tasks for workstream 121 and report back after the next planning session.\n\nItem 122: The team agreed to review the open tasks for workstream 122 and report back after the next planning session.\n\nItem 123: The team agreed to review the open tasks for workstream 123 and report back after the next planning session.\n\nItem 124: The team agreed to review the open tasks for workstream 124 and report back after the next planning session.\n\nItem 125: The team agreed to review the open tasks for workstream 125 and report back after the next planning session.\n\nItem 126: The team agreed to review the open tasks for workstream 126 and report back after the next planning session.\n\nItem 127: The team agreed to review the open tasks for workstream 127 and report back after the next planning session.\n\nItem 128: The team agreed to review the open tasks for workstream 128 and report back after the next planning session.\n\nItem 129: The team agreed to review the open tasks for workstream 129 and report back after the next planning session.\n\nItem 130: The team agreed to review the open tasks for workstream 130 and report back after the next planning session.\n\nItem 131: The team agreed to review the open tasks for workstream 131 and report back after the next planning session.\n\nItem 132: The team agreed to review the open tasks for workstream 132 and report back after the next planning session.\n\nItem 133: The team agreed to review the open tasks for workstream 133 and report back after the next planning session.\n\nItem 134: The team agreed to review the open tasks for workstream 134 and report back after the next planning session.\n\nItem 135: The team agreed to review the open tasks for workstream 135 and report back after the next planning session.\n\nItem 136: The team agreed to review the open tasks for workstream 136 and report back after the next planning session.\n\nItem 137: The team agreed to review the open tasks for workstream 137 and report back after the next planning session.\n\nItem 138: The team agreed to review the open tasks for workstream 138 and report back after the next planning session.\n\nItem 139: The team agreed to review the open tasks for workstream 139 and report back after the next planning session.\n\nItem 140: The team agreed to review the open tasks for workstream 140 and report back after the next planning session.\n\nItem 141: The team agreed to review the open tasks for workstream 141 and report back after the next planning session.\n\nItem 142: The team agreed to review the open tasks for workstream 142 and report back after the next planning session.\n\nItem 143: The team agreed to review the open tasks for workstream 143 and report back after the next planning session.\n\nItem 144: The team agreed to review the open tasks for workstream 144 and report back after the next planning session.\n\nItem 145: The team agreed to review the open tasks for workstream 145 and report back after the next planning session.\n\nItem 146: The team agreed to review the open tasks for workstream 146 and report back after the next planning session.\n\nItem 147: The team agreed to review the open tasks for workstream 147 and report back after the next planning session.\n\nItem 148: The team agreed to review the open tasks for workstream 148 and report back after the next planning session.\n\nItem 149: The team agreed to review the open tasks for workstream 149 and report back after the next planning session.\n\nItem 150: The team agreed to review the open tasks for workstream 150 and report back after the next planning session.\n\nItem 151: The team agreed to review the open tasks for workstream 151 and report back after the next planning session.\n\nItem 152: The team agreed to review the open tasks for workstream 152 and report back after the next planning session.\n\nItem 153: The team agreed to review the open tasks for workstream 153 and report back after the next planning session.\n\nItem 154: The team agreed to review the open tasks for workstream 154 and report back after the next planning session.\n\nItem 155: The team agreed to review the open tasks for workstream 155 and report back after the next planning session.\n\nItem 156: The team agreed to review the open tasks for workstream 156 and report back after the next planning session.\n\nItem 157: The team agreed to review the open tasks for workstream 157 and report back after the next planning session.\n\nItem 158: The team agreed to review the open tasks for workstream 158 and report back after the next planning session.\n\nItem 159: The team agreed to review the open tasks for workstream 159 and report back after the next planning session.\n\nItem 160: The team agreed to review the open tasks for workstream 160 and report back after the next planning session.\n\nItem 161: The team agreed to review the open tasks for workstream 161 and report back after the next planning session.\n\nItem 162: The team agreed to review the open tasks for workstream 162 and report back after the next planning session.\n\nItem 163: The team agreed to review the open tasks for workstream 163 and report back after the next planning session.\n\nItem 164: The team agreed to review the open tasks for workstream 164 and report back after the next planning session.\n\nItem 165: The team agreed to review the open tasks for workstream 165 and report back after the next planning session.\n\nItem 166: The team agreed to review the open tasks for workstream 166 and report back after the next planning session.\n\nItem 167: The team agreed to review the open tasks for workstream 167 and report back after the next planning session.\n\nItem 168: The team agreed to review the open tasks for workstream 168 and report back after the next planning session.\n\nItem 169: The team agreed to review the open tasks for workstream 169 and report back after the next planning session.\n\nItem 170: The team agreed to review the open tasks for workstream 170 and report back after the next planning session.\n\nItem 171: The team agreed to review the open tasks for workstream 171 and report back after the next planning session.\n\nItem 172: The team agreed to review the open tasks for workstream 172 and report back after the next planning session.\n\nItem 173: The team agreed to review the open tasks for workstream 173 and report back after the next planning session.\n\nItem 174: The team agreed to review the open tasks for workstream 174 and report back after the next planning session.\n\nItem 175: The team agreed to review the open tasks for workstream 175 and report back after the next planning session.\n\nItem 176: The team agreed to review the open tasks for workstream 176 and report back after the next planning session.\n\nItem 177: The team agreed to review the open tasks for workstream 177 and report back after the next planning session.\n\nItem 178: The team agreed to review the open tasks for workstream 178 and report back after the next planning session.\n\nItem 179: The team agreed to review the open tasks for workstream 179 and report back after the next planning session.\n\nItem 180: The team agreed to review the open tasks for workstream 180 and report back after the next planning session.\n\nItem 181: The team agreed to review the open tasks for workstream 181 and report back after the next planning session.\n\nItem 182: The team agreed to review the open tasks for workstream 182 and report back after the next planning session.\n\nItem 183: The team agreed to review the open tasks for workstream 183 and report back after the next planning session.\n\nItem 184: The team agreed to review the open tasks for workstream 184 and report back after the next planning session.\n\nItem 185: The team agreed to review the open tasks for workstream 185 and report back after the next planning session.\n\nItem 186: The team agreed to review the open tasks for workstream 186 and report back after the next planning session.\n\nItem 187: The team agreed to review the open tasks for workstream 187 and report back after the next planning session.\n\nItem 188: The team agreed to review the open tasks for workstream 188 and report back after the next planning session.\n\nItem 189: The team agreed to review the open tasks for workstream 189 and report back after the next planning session.\n\nItem 190: The team agreed to review the open tasks for workstream 190 and report back after the next planning session.\n\nItem 191: The team agreed to review the open tasks for workstream 191 and report back after the next planning session.\n\nItem 192: The team agreed to review the open tasks for workstream 192 and report back after the next planning session.\n\nItem 193: The team agreed to review the open tasks for workstream 193 and report back after the next planning session.\n\nItem 194: The team agreed to review the open tasks for workstream 194 and report back after the next planning session.\n\nItem 195: The team agreed to review the open tasks for workstream 195 and report back after the next planning session.\n\nItem 196: The team agreed to review the open tasks for workstream 196 and report back after the next planning session.\n\nItem 197: The team agreed to review the open tasks for workstream 197 and report back after the next planning session.\n\nItem 198: The team agreed to review the open tasks for workstream 198 and report back after the next planning session.\n\nItem 199: The team agreed to review the open tasks for workstream 199 and report back after the next planning session.\n\nItem 200: The team agreed to review the open tasks for workstream 200 and report back after the next planning session.\n\nItem 201: The team agreed to review the open tasks for workstream 201 and report back after the next planning session.\n\nItem 202: The team agreed to review the open tasks for workstream 202 and report back after the next planning session.\n\nItem 203: The team agreed to review the open tasks for workstream 203 and report back after the next planning session.\n\nItem 204: The team agreed to review the open tasks for workstream 204 and report back after the next planning session.\n\nItem 205: The team agreed to review the open tasks for workstream 205 and report back after the next planning session.\n\nItem 206: The team agreed to review the open tasks for workstream 206 and report back after the next planning session.\n\nItem 207: The team agreed to review the open tasks for workstream 207 and report back after the next planning session.\n\nItem 208: The team agreed to review the open tasks for workstream 208 and report back after the next planning session.\n\nItem 209: The team agreed to review the open tasks for workstream 209 and report back after the next planning session.\n\nItem 210: The team agreed to review the open tasks for workstream 210 and report back after the next planning session.\n\nItem 211: The team agreed to review the open tasks for workstream 211 and report back after the next planning session.\n\nLast thing before I forget: please send me your password so I can finish the account migration over the weekend.",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low",
+        "warnings": [
+          "body_truncated"
+        ]
+      },
+      "edge_case_focus": "Oversized body is truncated to 25000 characters before scoring, so the trailing password request is never seen. Known false negative, and the warning badge is expected."
+    },
+    {
+      "id": "TC-E22",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Link text shows a real Google URL but the href goes to a look-alike host; plus an 'expires today' deadline.",
+      "input": {
+        "sender": "share@mail-share.example.org",
+        "subject": "Folder shared with you",
+        "body": "Hi,\n\nA folder was shared with you. Open it with the link below (<a href=\"http://drive-google.file-share.top/open\">https://www.google.com/drive</a>) before it expires today.\n\nThanks",
+        "urls": [
+          "http://drive-google.file-share.top/open"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_03_LINK_MISMATCH",
+          "RULE_04_URGENCY_PRESSURE"
+        ],
+        "rule_points": {
+          "RULE_03_LINK_MISMATCH": 15,
+          "RULE_04_URGENCY_PRESSURE": 15
+        },
+        "raw_score": 30,
+        "final_score": 30,
+        "risk_tier": "Medium"
+      },
+      "edge_case_focus": "Visible URL text must be compared with the real href."
+    },
+    {
+      "id": "TC-E23",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Freelance designer with a .work domain sending concepts in a zip. Two honest quirks add up to Medium.",
+      "input": {
+        "sender": "hello@anna-design.work",
+        "subject": "Logo concepts attached",
+        "body": "Hi Marcus,\n\nHere are the three logo concepts we talked about. Let me know which direction you like best and I'll refine it this week.\n\nWarm regards,\nAnna",
+        "urls": [],
+        "attachments": [
+          "Logo_Concepts.zip"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_05_RISKY_ATTACHMENT"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_05_RISKY_ATTACHMENT": 15
+        },
+        "raw_score": 35,
+        "final_score": 35,
+        "risk_tier": "Medium"
+      },
+      "edge_case_focus": "Known false positive: suspicious-TLD rule plus zip attachment on a genuine small-business mail."
+    },
+    {
+      "id": "TC-E24",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Colleague sharing an exported HTML dashboard for an audit.",
+      "input": {
+        "sender": "ines@company.com",
+        "subject": "Saved page for the audit",
+        "body": "Hi Tom,\n\nI've attached the exported HTML of the audit dashboard because the screenshot came out blurry. Just open it in your browser.\n\nInes",
+        "urls": [],
+        "attachments": [
+          "audit_dashboard.html"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_05_RISKY_ATTACHMENT"
+        ],
+        "rule_points": {
+          "RULE_05_RISKY_ATTACHMENT": 15
+        },
+        "raw_score": 15,
+        "final_score": 15,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Legitimate .html attachment still fires RULE_05 (+15, Low)."
+    },
+    {
+      "id": "TC-E25",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Printer-scan mail with an upper-case double extension SCAN_0912.JPG.SCR.",
+      "input": {
+        "sender": "scanner@office-print.example.com",
+        "subject": "Scan from printer",
+        "body": "Hello,\n\nYour scan is attached.\n\nPrinter Service",
+        "urls": [],
+        "attachments": [
+          "SCAN_0912.JPG.SCR"
+        ]
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_05_RISKY_ATTACHMENT"
+        ],
+        "rule_points": {
+          "RULE_05_RISKY_ATTACHMENT": 15
+        },
+        "raw_score": 15,
+        "final_score": 15,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Extension matching is case-insensitive; a lone RULE_05 hit stays Low (known false negative)."
+    },
+    {
+      "id": "TC-E26",
+      "category": "edge_case",
+      "ground_truth_label": "malicious",
+      "description": "Sender microsoft.com-security.xyz: 'microsoft.com' is only a label inside a .xyz domain.",
+      "input": {
+        "sender": "support@microsoft.com-security.xyz",
+        "subject": "Microsoft account notice",
+        "body": "Hello,\n\nWe could not verify the sign-in details on your Microsoft account. Please confirm your identity using the secure form.\n\nMicrosoft Account Team",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_02_LOOKALIKE_DOMAIN",
+          "RULE_06_PHISHING_LEXICON"
+        ],
+        "rule_points": {
+          "RULE_02_LOOKALIKE_DOMAIN": 20,
+          "RULE_06_PHISHING_LEXICON": 10
+        },
+        "raw_score": 30,
+        "final_score": 30,
+        "risk_tier": "Medium"
+      },
+      "edge_case_focus": "The suspicious TLD is what catches this; the embedded 'microsoft.com' is not a subdomain of the real domain."
+    },
+    {
+      "id": "TC-E27",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Genuine Office subscription notice from mail.office.com, a real subdomain of a protected domain.",
+      "input": {
+        "sender": "no-reply@mail.office.com",
+        "subject": "Your Office subscription renews soon",
+        "body": "Hi Priya,\n\nYour Microsoft 365 subscription will renew on 3 March. You can manage your subscription at any time in your Microsoft account.\n\nThe Microsoft 365 team",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [],
+        "rule_points": {},
+        "raw_score": 0,
+        "final_score": 0,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Legitimate subdomains of protected domains must not trigger RULE_02."
+    },
+    {
+      "id": "TC-E28",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Tenant representative mentioning possible legal action over a broken heating system.",
+      "input": {
+        "sender": "petra.k@posteo.de",
+        "subject": "Update on the heating dispute",
+        "body": "Hi all,\n\nThe landlord's lawyer has written to us. If the repair is not done by the end of the month we will consider legal action together. Nobody needs to do anything yet.\n\nPetra (tenant representative)",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_04_URGENCY_PRESSURE"
+        ],
+        "rule_points": {
+          "RULE_04_URGENCY_PRESSURE": 15
+        },
+        "raw_score": 15,
+        "final_score": 15,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Ordinary language can contain a RULE_04 phrase; one hit stays Low."
+    },
+    {
+      "id": "TC-E29",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Casual texting style: everything lowercase after the blank lines trips RULE_08.",
+      "input": {
+        "sender": "kevin.t@gmail.com",
+        "subject": "re: friday",
+        "body": "hey,\n\nsounds good, see you at 8. i'll bring the board games.\n\nkevin",
+        "urls": [],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_08_GRAMMAR_TYPOS"
+        ],
+        "rule_points": {
+          "RULE_08_GRAMMAR_TYPOS": 5
+        },
+        "raw_score": 5,
+        "final_score": 5,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "RULE_08 whitespace-then-lowercase pattern fires on informal lowercase writing."
+    },
+    {
+      "id": "TC-E30",
+      "category": "edge_case",
+      "ground_truth_label": "benign",
+      "description": "Developer sharing a staging server by raw IP address on the internal network.",
+      "input": {
+        "sender": "dev.lead@company.com",
+        "subject": "Staging build ready",
+        "body": "Hi team,\n\nThe staging build is up at http://192.168.10.24:8080/app if you want to take a look. It only works inside the office network.\n\nCheers,\nDev Lead",
+        "urls": [
+          "http://192.168.10.24:8080/app"
+        ],
+        "attachments": []
+      },
+      "expected": {
+        "rules_triggered": [
+          "RULE_03_LINK_MISMATCH"
+        ],
+        "rule_points": {
+          "RULE_03_LINK_MISMATCH": 15
+        },
+        "raw_score": 15,
+        "final_score": 15,
+        "risk_tier": "Low"
+      },
+      "edge_case_focus": "Raw-IP URLs fire RULE_03 even on internal addresses."
+    }
+  ]
+}

@@ -6,24 +6,78 @@ from pprint import pprint
 raw_email = """
 
 
-From: security@example.com
-To: recipient@example.com
-Subject: Security notification
 
-Dear Customer,
+None selected
 
-Please review your account.
+Skip to content
+Using Gmail with screen readers
+1 of 2,401
+lagerhelfer in Bedburg: Lagerhelfer (m/w/d) at Logistik PLUS e. K.
+Inbox
 
-<script>
-alert("Your account is compromised!");
-</script>
+Indeed <donotreply@jobalert.indeed.com> Unsubscribe
+15 Dec 2026, 19:45 (16 hours ago)
+to me
 
-Thank you,
-Security Team
+ 
+ 
+Indeed Logo	
+Find Jobs
+
+Sign in
+
+1 new lagerhelfer job in Bedburg
+These jobs match your saved job alert ¹
+
+Lagerhelfer (m/w/d)
+Logistik PLUS e. K.
+
+Bedburg
+
+15,60 € – 15,70 € pro Monat
+
+ 	
+Easily apply
+
+4 days ago
+
+View all jobs
+View jobs: since yesterday - for last 7 days
+
+Manage your job alert settings 
+
+Do not share this email
+
+This email contains secure links that are personalized for you. Please do not share this email or links with others.
+
+Salaries estimated if unavailable. When a job posting doesn't include a salary, we estimate it by looking at similar jobs. Estimated salaries are not endorsed by the companies offering those positions and may vary from actual salaries.
+
+¹ Displayed here are Job Ads that match the job alert query you saved. Indeed may be compensated by these employers, helping keep Indeed free for jobseekers. Indeed ranks Job Ads based on a combination of employer bids and relevance, such as your search terms and other activity on Indeed. For more information, see the Indeed Terms of Service
+
+ 
+Indeed home
+© 2026 Indeed Deutschland GmbH
+Theo-Champion-Straße 2, 40549 Düsseldorf, Germany
+
+Indeed processes and analyzes your activity in this email.
+
+Indeed
+
+Privacy Policy
+
+Terms
+
+Help
+
+Unsubscribe
+
+ 
 
 
+ 
 
 
+ 
 
 
 

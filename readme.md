@@ -9,10 +9,6 @@ Already working
 - 72 passing automated tests
 - 15-email evaluation dataset from Shobhit
 
-
-
-
-
 Needs final verification
 
 - Sanitisation warning preservation
@@ -21,9 +17,8 @@ Needs final verification
 - Insufficient-evidence behaviour
 - 
 
-
-
-
 python -m unittest discover -s tests -p "test*.py" -v
 
 python evaluate_corpus.py
+
+python demo_email.py
